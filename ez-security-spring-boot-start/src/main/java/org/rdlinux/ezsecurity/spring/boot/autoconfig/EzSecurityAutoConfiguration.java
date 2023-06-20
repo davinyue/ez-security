@@ -70,8 +70,8 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
     public void setBeanFactory(@NonNull BeanFactory beanFactory) throws BeansException {
         this.beanFactory = beanFactory;
         this.initRedisTemplate();
-        ErrorConstant.UN_AUTHENTICATED = this.ezSecurityProperties.getUnAuthenticated();
-        ErrorConstant.UN_AUTHORIZED = this.ezSecurityProperties.getUnAuthorized();
+        ErrorConstant.UN_AUTHENTICATED = this.ezSecurityProperties.getUnAuthenticatedCode();
+        ErrorConstant.UN_AUTHORIZED = this.ezSecurityProperties.getUnAuthorizedCode();
         EzSecurityConfigurationAdvice configurationAdvice = this.getConfigurationAdvice();
         ErrorConstant.CODE_MAP_MSG.put(ErrorConstant.UN_AUTHENTICATED, configurationAdvice.getUnAuthenticatedMsg());
         ErrorConstant.CODE_MAP_MSG.put(ErrorConstant.UN_AUTHORIZED, configurationAdvice.getUnAuthorizedMsg());
