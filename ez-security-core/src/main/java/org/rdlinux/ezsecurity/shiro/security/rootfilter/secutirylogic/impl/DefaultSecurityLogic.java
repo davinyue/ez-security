@@ -1,0 +1,108 @@
+package org.rdlinux.ezsecurity.shiro.security.rootfilter.secutirylogic.impl;
+
+import lombok.Getter;
+import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.shiro.session.Session;
+import org.apache.shiro.subject.Subject;
+import org.rdlinux.ezsecurity.shiro.content.ClientContent;
+import org.rdlinux.ezsecurity.shiro.content.SecurityExceptionContent;
+import org.rdlinux.ezsecurity.shiro.security.authc.SecurityToken;
+import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
+import org.rdlinux.ezsecurity.shiro.security.client.ClientHolder;
+import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
+import org.rdlinux.ezsecurity.shiro.security.rootfilter.secutirylogic.SecurityLogic;
+import org.rdlinux.ezsecurity.shiro.security.session.SessionKeyStore;
+
+import javax.servlet.ServletRequest;
+import javax.servlet.ServletResponse;
+import java.util.concurrent.TimeUnit;
+
+@Getter
+@Setter
+@Slf4j
+public class DefaultSecurityLogic implements SecurityLogic {
+    private static final String SUBJECT_PROFILE_KEY = "subjectProfile";
+    /**
+     * client 持有对象
+     */
+    private ClientHolder clientHolder;
+    /**
+     * session key store 存储key与sessionId的映射
+     */
+    private SessionKeyStore sessionKeyStore;
+    /**
+     * 是否启用session
+     */
+    private boolean enableSession = true;
+
+    @Override
+    public boolean logic(ServletRequest request, ServletResponse response, Subject subject) {
+        AuthClient currentClient = this.clientHolder.find(request);
+        ClientContent.setCurrentClient(currentClient);
+        boolean access = this.isAccessAllowed(subject);
+        if (!access) {
+            return this.onAccessDenied(request, response, subject);
+        }
+        return true;
+    }
+
+    /**
+     * 判断是否允许访问
+     */
+    protected boolean isAccessAllowed(Subject subject) {
+        AuthClient currentClient = ClientContent.getCurrentClient();
+        return subject.isAuthenticated() && currentClient.lazyAuth();
+    }
+
+    /**
+     * 当不允许访问时-->执行登录
+     */
+    protected boolean onAccessDenied(ServletRequest request, ServletResponse response, Subject subject) {
+        AuthClient currentClient = ClientContent.getCurrentClient();
+        try {
+            SubjectProfile subjectProfile = currentClient.getSubjectProfile(request);
+            if (subjectProfile != null) {
+                request.setAttribute(SUBJECT_PROFILE_KEY, subjectProfile);
+                return this.executeLogin(request, response, subject, subjectProfile);
+            }
+            //当凭证解析失败, 并且没有开启惰性认证并且当前subject是登录的时候, 登出subject防止请求通过
+            else if (!currentClient.lazyAuth() && subject.isAuthenticated()) {
+                subject.logout();
+            }
+        } catch (Exception e) {
+            log.error("执行登录失败", e);
+            SecurityExceptionContent.setException(e);
+        }
+        return true;
+    }
+
+    /**
+     * 执行登录操作
+     */
+    protected boolean executeLogin(ServletRequest request, ServletResponse response, Subject subject,
+                                   SubjectProfile subjectProfile) {
+        AuthClient currentClient = ClientContent.getCurrentClient();
+        if (!subject.isAuthenticated()) {
+            SecurityToken token = new SecurityToken(subjectProfile);
+            boolean ret = currentClient.signInBefore(subjectProfile, request, response);
+            if (ret) {
+                subject.login(token);
+                ret = currentClient.signInAfter(subjectProfile, request, response);
+            }
+            return ret;
+        }
+        if (this.enableSession) {
+            // 更新key与sessionId的映射
+            try {
+                Session session = subject.getSession();
+                if (this.sessionKeyStore != null) {
+                    this.sessionKeyStore.addMap(currentClient.getSessionIdKey(request), session.getId().toString(),
+                            session.getTimeout(), TimeUnit.MILLISECONDS);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return true;
+    }
+}

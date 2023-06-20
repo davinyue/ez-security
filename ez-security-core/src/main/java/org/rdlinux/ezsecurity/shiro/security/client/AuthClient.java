@@ -1,0 +1,70 @@
+package org.rdlinux.ezsecurity.shiro.security.client;
+
+import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
+
+import javax.servlet.ServletRequest;
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * 认证终端
+ * <p>
+ * 认证流程说明<br/>
+ * 1. client初始化<br/>
+ * 2. 通过isSupport来判断当前请求是否被支持<br/>
+ * 3. 通过getSubjectProfile来解析用户的认证信息<br/>
+ * 4. 如果3解析失败, 则获取登录地址返回给用户去登录, 登录成功后再执行1到3<br/>
+ * eg. oauth2登录时, 用户第一次请求时是获取不到用户信息的, 这个时候应该是返回登录地址给用户进行oauth2认证
+ */
+public interface AuthClient extends SignInAdvice, SignOutAdvice, AuthorizedAdvice {
+    /**
+     * 初始化
+     */
+    void init();
+
+    /**
+     * 认证类型, 通过url获取authType参数, 来确定是否支持请求的认证
+     */
+    String getAuthType();
+
+    /**
+     * 判断当前请求是否支持该client
+     */
+    boolean isSupport(ServletRequest request);
+
+    /**
+     * 根据request解析请求方属性
+     */
+    SubjectProfile getSubjectProfile(ServletRequest request);
+
+    /**
+     * 获取登录地址
+     */
+    String getAuthUrl(ServletRequest request);
+
+    /**
+     * 获取sessionId映射key
+     *
+     * @return null或者key
+     */
+    String getSessionIdKey(ServletRequest request);
+
+    /**
+     * 惰性认证, 例如jwt作为首次认证, 后续用session认证, 这个时候jwt只需要认证一次, 而后续的请求则使用session认证
+     */
+    boolean lazyAuth();
+
+    /**
+     * 获取会话对象角色
+     */
+    default Set<String> getRoles(SubjectProfile profile) {
+        return new HashSet<>();
+    }
+
+    /**
+     * 获取会话对象权限
+     */
+    default Set<String> getPermissions(SubjectProfile profile) {
+        return new HashSet<>();
+    }
+}

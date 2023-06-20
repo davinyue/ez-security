@@ -1,0 +1,49 @@
+package org.rdlinux.ezsecurity.spring.boot.autoconfig;
+
+import lombok.Getter;
+import lombok.Setter;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+import java.util.Map;
+
+@Getter
+@Setter
+@ConfigurationProperties(prefix = "ez-security")
+public class EzSecurityProperties {
+    /**
+     * url路径需要的过滤器
+     */
+    private Map<String, String> filterChainDefinitions;
+    /**
+     * 会话过期时间,单位秒
+     */
+    private long sessionTimeout = 60 * 60 * 2;
+    /**
+     * 用户授权信息缓存过期时间,单位秒
+     */
+    private long cacheTimeout = 120;
+    /**
+     * 是否启用session
+     */
+    private Boolean enableSession = false;
+    /**
+     * 启用redis缓存shiro信息,可实现分布式session共享
+     */
+    private boolean enableRedisCache = false;
+    /**
+     * 登陆地址
+     */
+    private String loginUrl;
+    /**
+     * 重定向配置,需要配置重定向拦截器（redirection）,否则不生效
+     */
+    private Map<String, String> redirections;
+    /**
+     * 自定义缓存前缀
+     */
+    private String cachePrefix;
+    /**
+     * 默认认证类型
+     */
+    private String defaultAuthType;
+}

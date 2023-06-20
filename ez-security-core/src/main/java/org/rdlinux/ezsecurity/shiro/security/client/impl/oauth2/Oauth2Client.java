@@ -1,0 +1,100 @@
+package org.rdlinux.ezsecurity.shiro.security.client.impl.oauth2;
+
+
+import lombok.Getter;
+import lombok.Setter;
+import org.apache.shiro.util.Assert;
+import org.rdlinux.ezsecurity.constant.AuthConstant;
+import org.rdlinux.ezsecurity.oauth2.constants.OAuthConstants;
+import org.rdlinux.ezsecurity.oauth2.service.Oauth2Service;
+import org.rdlinux.ezsecurity.shiro.security.client.impl.BaseClient;
+import org.rdlinux.ezsecurity.shiro.security.credentials.extractor.impl.ParamCredentialsExtractor;
+import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
+import org.rdlinux.ezsecurity.shiro.utils.ServletUtils;
+
+import javax.servlet.ServletRequest;
+import javax.servlet.ServletResponse;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.util.HashMap;
+import java.util.Map;
+
+@Getter
+@Setter
+public class Oauth2Client extends BaseClient {
+    private Oauth2Service oauth2Service;
+    /**
+     * oauth2回调api
+     */
+    private String callbackApi;
+
+    public Oauth2Client() {
+        this(null, "/callback");
+    }
+
+    public Oauth2Client(Oauth2Service oauth2Service, String callbackApi) {
+        this.setCredentialsExtractor(new ParamCredentialsExtractor("code"));
+        this.setLazyAuth(true);
+        this.oauth2Service = oauth2Service;
+        this.callbackApi = callbackApi;
+    }
+
+    @Override
+    public String getAuthUrl(ServletRequest request) {
+        String requestUrl = ((HttpServletRequest) request).getRequestURI();
+        String queryString = ((HttpServletRequest) request).getQueryString();
+        if (queryString != null && !queryString.isEmpty()) {
+            requestUrl = requestUrl + "?" + queryString;
+        }
+        String callback = this.oauth2Service.getRedirectUri();
+        if (callback.contains("?")) {
+            callback = callback + "&" + AuthConstant.REQUEST_URL_PARAM + "=" + requestUrl;
+        } else {
+            callback = callback + "?" + AuthConstant.REQUEST_URL_PARAM + "=" + requestUrl;
+        }
+        Map<String, String> customParam = new HashMap<>();
+        customParam.put(OAuthConstants.REDIRECT_URI, callback);
+        return this.oauth2Service.getAuthorizationUrl(customParam);
+    }
+
+    @Override
+    public void init() {
+        Assert.notNull(this.oauth2Service, "oauth2Service can not be null");
+        if (this.getProfileCreator() == null) {
+            this.setProfileCreator(new Oauth2ProfileCreator(this.oauth2Service));
+        }
+        super.init();
+    }
+
+    @Override
+    public boolean isSupport(ServletRequest request) {
+        return super.isSupport(request);
+    }
+
+    @Override
+    public void onOtherUnAuthorized(ServletRequest request, ServletResponse response) {
+        String loginUrl = this.getAuthUrl(request);
+        ServletUtils.redirect(loginUrl, (HttpServletRequest) request, (HttpServletResponse) response);
+    }
+
+    @Override
+    public String getSessionIdKey(ServletRequest request) {
+        return null;
+    }
+
+    @Override
+    public String getLoginUrl() {
+        return this.getOauth2Service().getAuthorizationUrl();
+    }
+
+    @Override
+    public boolean signInAfter(SubjectProfile profile, ServletRequest request, ServletResponse response) {
+        HttpServletRequest servletRequest = (HttpServletRequest) request;
+        String requestUrl = servletRequest.getParameter(AuthConstant.REQUEST_URL_PARAM);
+        if (requestUrl == null || requestUrl.isEmpty()) {
+            requestUrl = this.getHomePage();
+        }
+        ServletUtils.redirect(requestUrl, servletRequest, (HttpServletResponse) response);
+        return false;
+    }
+}
