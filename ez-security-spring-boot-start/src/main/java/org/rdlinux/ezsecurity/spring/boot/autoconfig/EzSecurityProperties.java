@@ -49,9 +49,9 @@ public class EzSecurityProperties {
     /**
      * 未认证错误码
      */
-    private int unAuthenticated = 1203;
+    private int unAuthenticatedCode = 1203;
     /**
      * 未授权错误码
      */
-    private int unAuthorized = 1403;
+    private int unAuthorizedCode = 1403;
 }
