@@ -8,24 +8,24 @@ import java.util.Map;
  */
 public class ErrorConstant {
     /**
+     * 错误信息
+     */
+    public static final Map<Integer, String> CODE_MAP_MSG = new HashMap<>();
+    /**
      * 未认证
      */
-    public static final int UN_AUTHENTICATED = 1203;
+    public static int UN_AUTHENTICATED = 1203;
     /**
      * 未授权
      */
-    public static final int UN_AUTHORIZED = 1403;
-    /**
-     * 错误信息
-     */
-    private static final Map<Integer, String> MSG = new HashMap<>();
+    public static int UN_AUTHORIZED = 1403;
 
     static {
-        MSG.put(UN_AUTHENTICATED, "未认证");
-        MSG.put(UN_AUTHORIZED, "未授权");
+        CODE_MAP_MSG.put(UN_AUTHENTICATED, "未认证");
+        CODE_MAP_MSG.put(UN_AUTHORIZED, "未授权");
     }
 
     public static String getMsg(int code) {
-        return MSG.get(code);
+        return CODE_MAP_MSG.get(code);
     }
 }

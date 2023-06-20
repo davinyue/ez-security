@@ -32,4 +32,18 @@ public interface EzSecurityConfigurationAdvice {
     default ShiroFilterExceptionHandler getShiroFilterExceptionHandler() {
         return new DefaultShiroFilterExceptionHandler();
     }
+
+    /**
+     * 获取未认证错误信息
+     */
+    default String getUnAuthenticatedMsg() {
+        return "未认证";
+    }
+
+    /**
+     * 获取未认证错误信息
+     */
+    default String getUnAuthorizedMsg() {
+        return "未授权";
+    }
 }

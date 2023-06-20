@@ -14,6 +14,7 @@ import org.apache.shiro.web.mgt.DefaultWebSecurityManager;
 import org.apache.shiro.web.mgt.DefaultWebSubjectFactory;
 import org.apache.shiro.web.servlet.SimpleCookie;
 import org.rdlinux.ezsecurity.constant.AuthConstant;
+import org.rdlinux.ezsecurity.constant.ErrorConstant;
 import org.rdlinux.ezsecurity.shiro.redis.cache.ShiroRedisCacheManager;
 import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
 import org.rdlinux.ezsecurity.shiro.security.client.ClientHolder;
@@ -69,6 +70,11 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
     public void setBeanFactory(@NonNull BeanFactory beanFactory) throws BeansException {
         this.beanFactory = beanFactory;
         this.initRedisTemplate();
+        ErrorConstant.UN_AUTHENTICATED = this.ezSecurityProperties.getUnAuthenticated();
+        ErrorConstant.UN_AUTHORIZED = this.ezSecurityProperties.getUnAuthorized();
+        EzSecurityConfigurationAdvice configurationAdvice = this.getConfigurationAdvice();
+        ErrorConstant.CODE_MAP_MSG.put(ErrorConstant.UN_AUTHENTICATED, configurationAdvice.getUnAuthenticatedMsg());
+        ErrorConstant.CODE_MAP_MSG.put(ErrorConstant.UN_AUTHORIZED, configurationAdvice.getUnAuthorizedMsg());
     }
 
     @SuppressWarnings({"rawtypes"})
