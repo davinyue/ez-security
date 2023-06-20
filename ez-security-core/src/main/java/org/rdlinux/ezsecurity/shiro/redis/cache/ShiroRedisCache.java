@@ -19,7 +19,7 @@ public class ShiroRedisCache implements Cache<Serializable, Serializable> {
     /**
      * key前缀
      */
-    private String keyPrefix = "shiro:cache:";
+    private String keyPrefix = "ez-security:cache:";
     /**
      * redis操作类
      */

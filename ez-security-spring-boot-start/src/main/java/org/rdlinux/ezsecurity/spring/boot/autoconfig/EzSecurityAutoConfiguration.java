@@ -237,7 +237,7 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         FilterRegistrationBean filterRegistrationBean = new FilterRegistrationBean();
         filterRegistrationBean.setFilter(Objects.requireNonNull(shiroFilterFactoryBean.getObject()));
         filterRegistrationBean.addUrlPatterns("/*");
-        filterRegistrationBean.setName("shiroFilterRegistration");
+        filterRegistrationBean.setName("ezSecurityFilter");
         filterRegistrationBean.setOrder(-100);
         filterRegistrationBean.setEnabled(true);
         return filterRegistrationBean;
