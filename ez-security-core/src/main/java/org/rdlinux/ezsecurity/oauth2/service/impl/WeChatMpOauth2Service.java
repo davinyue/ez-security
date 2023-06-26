@@ -10,7 +10,7 @@ import org.rdlinux.ErrorCodeException;
 import org.rdlinux.ezsecurity.oauth2.accesstoken.OAuth2AccessToken;
 import org.rdlinux.ezsecurity.oauth2.profile.ProfileRequestScheme;
 import org.rdlinux.ezsecurity.oauth2.profile.extractor.impl.WeChatMpOAuth2ProfileExtractor;
-import org.rdlinux.ezsecurity.oauth2.profile.impl.WeChatMiniProgramOauthResource;
+import org.rdlinux.ezsecurity.oauth2.profile.impl.WeChatMpOauthResource;
 import org.rdlinux.ezsecurity.utils.Assert;
 import org.rdlinux.luava.http.HttpRequestUtils;
 import org.rdlinux.luava.json.JacksonUtils;
@@ -71,14 +71,14 @@ public class WeChatMpOauth2Service extends DefaultOauth2Service {
     }
 
     @Override
-    public WeChatMiniProgramOauthResource getOauthResource(OAuth2AccessToken accessToken) {
+    public WeChatMpOauthResource getOauthResource(OAuth2AccessToken accessToken) {
         Map<String, Object> urlParam = new HashMap<>();
         urlParam.put("appid", this.getClientId());
         urlParam.put("secret", this.getClientSecret());
         urlParam.put("js_code", accessToken.getAccessToken());
         urlParam.put("grant_type", this.getGrantType());
         CloseableHttpResponse response = this.sendProfileRequest("GET", this.getResourceUrl(), urlParam, null, false);
-        return (WeChatMiniProgramOauthResource) this.getProfileExtractor().extract(response);
+        return (WeChatMpOauthResource) this.getProfileExtractor().extract(response);
     }
 
     /**

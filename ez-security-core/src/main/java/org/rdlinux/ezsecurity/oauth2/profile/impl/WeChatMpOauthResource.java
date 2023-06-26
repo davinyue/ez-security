@@ -5,7 +5,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class WeChatMiniProgramOauthResource extends DefaultOauthResource {
+public class WeChatMpOauthResource extends DefaultOauthResource {
     private static final long serialVersionUID = -4059725212043196016L;
     /**
      * 普通用户的标识，对当前开发者帐号唯一

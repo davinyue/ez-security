@@ -5,6 +5,6 @@
 <dependency>
     <artifactId>ez-security-spring-boot-start</artifactId>
     <groupId>org.rdlinux</groupId>
-    <version>0.0.1</version>
+    <version>0.0.2</version>
 </dependency>
 ```
