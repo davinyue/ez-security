@@ -7,9 +7,7 @@ import org.apache.shiro.subject.Subject;
 import org.apache.shiro.web.filter.mgt.FilterChainResolver;
 import org.apache.shiro.web.mgt.WebSecurityManager;
 import org.apache.shiro.web.servlet.AbstractShiroFilter;
-import org.rdlinux.ezsecurity.shiro.content.ClientContent;
-import org.rdlinux.ezsecurity.shiro.content.SecurityExceptionContent;
-import org.rdlinux.ezsecurity.shiro.content.ServletContent;
+import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
 import org.rdlinux.ezsecurity.shiro.security.rootfilter.exception.handler.ShiroFilterExceptionHandler;
 import org.rdlinux.ezsecurity.shiro.security.rootfilter.secutirylogic.SecurityLogic;
 
@@ -46,8 +44,8 @@ public class ShiroRootFilter extends AbstractShiroFilter {
     @Override
     protected void doFilterInternal(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain chain)
             throws ServletException, IOException {
-        ServletContent.setRequest((HttpServletRequest) servletRequest);
-        ServletContent.setResponse((HttpServletResponse) servletResponse);
+        EzSecurityContent.setRequest((HttpServletRequest) servletRequest);
+        EzSecurityContent.setResponse((HttpServletResponse) servletResponse);
         try {
             ServletRequest request = this.prepareServletRequest(servletRequest, servletResponse, chain);
             ServletResponse response = this.prepareServletResponse(request, servletResponse, chain);
@@ -64,12 +62,12 @@ public class ShiroRootFilter extends AbstractShiroFilter {
                 return null;
             });
         } catch (Exception ex) {
-            if (ClientContent.getInvokeLogin()) {
-                ClientContent.getCurrentClient().onUnauthorized(servletRequest, servletResponse);
+            if (EzSecurityContent.getInvokeLogin()) {
+                EzSecurityContent.getCurrentClient().onUnauthorized(servletRequest, servletResponse);
             } else {
                 if (this.exceptionHandler != null) {
-                    if (SecurityExceptionContent.getException() != null) {
-                        ex = SecurityExceptionContent.getException();
+                    if (EzSecurityContent.getException() != null) {
+                        ex = EzSecurityContent.getException();
                     }
                     this.exceptionHandler.onException(servletRequest, servletResponse, chain, ex);
                 } else {
@@ -77,10 +75,7 @@ public class ShiroRootFilter extends AbstractShiroFilter {
                 }
             }
         } finally {
-            ServletContent.removeRequest();
-            ServletContent.removeResponse();
-            SecurityExceptionContent.removeException();
-            ClientContent.clean();
+            EzSecurityContent.clean();
         }
     }
 

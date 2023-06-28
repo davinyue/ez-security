@@ -9,7 +9,7 @@ import org.apache.shiro.authz.SimpleAuthorizationInfo;
 import org.apache.shiro.realm.AuthorizingRealm;
 import org.apache.shiro.subject.PrincipalCollection;
 import org.apache.shiro.subject.SimplePrincipalCollection;
-import org.rdlinux.ezsecurity.shiro.content.ClientContent;
+import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
 import org.rdlinux.ezsecurity.shiro.security.authc.SecurityToken;
 import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
 import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
@@ -33,7 +33,7 @@ public class SecurityRealm extends AuthorizingRealm {
 
     @Override
     protected AuthorizationInfo doGetAuthorizationInfo(PrincipalCollection principals) {
-        AuthClient currentClient = ClientContent.getCurrentClient();
+        AuthClient currentClient = EzSecurityContent.getCurrentClient();
         SubjectProfile profile = (SubjectProfile) principals.getPrimaryPrincipal();
         SimpleAuthorizationInfo authorizationInfo = new SimpleAuthorizationInfo();
         authorizationInfo.setRoles(currentClient.getRoles(profile));

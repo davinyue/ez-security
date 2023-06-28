@@ -5,8 +5,7 @@ import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.shiro.session.Session;
 import org.apache.shiro.subject.Subject;
-import org.rdlinux.ezsecurity.shiro.content.ClientContent;
-import org.rdlinux.ezsecurity.shiro.content.SecurityExceptionContent;
+import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
 import org.rdlinux.ezsecurity.shiro.security.authc.SecurityToken;
 import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
 import org.rdlinux.ezsecurity.shiro.security.client.ClientHolder;
@@ -39,7 +38,7 @@ public class DefaultSecurityLogic implements SecurityLogic {
     @Override
     public boolean logic(ServletRequest request, ServletResponse response, Subject subject) {
         AuthClient currentClient = this.clientHolder.find(request);
-        ClientContent.setCurrentClient(currentClient);
+        EzSecurityContent.setCurrentClient(currentClient);
         boolean access = this.isAccessAllowed(subject);
         if (!access) {
             return this.onAccessDenied(request, response, subject);
@@ -51,7 +50,7 @@ public class DefaultSecurityLogic implements SecurityLogic {
      * 判断是否允许访问
      */
     protected boolean isAccessAllowed(Subject subject) {
-        AuthClient currentClient = ClientContent.getCurrentClient();
+        AuthClient currentClient = EzSecurityContent.getCurrentClient();
         return subject.isAuthenticated() && currentClient.lazyAuth();
     }
 
@@ -59,7 +58,7 @@ public class DefaultSecurityLogic implements SecurityLogic {
      * 当不允许访问时-->执行登录
      */
     protected boolean onAccessDenied(ServletRequest request, ServletResponse response, Subject subject) {
-        AuthClient currentClient = ClientContent.getCurrentClient();
+        AuthClient currentClient = EzSecurityContent.getCurrentClient();
         try {
             SubjectProfile subjectProfile = currentClient.getSubjectProfile(request);
             if (subjectProfile != null) {
@@ -72,7 +71,7 @@ public class DefaultSecurityLogic implements SecurityLogic {
             }
         } catch (Exception e) {
             log.error("执行登录失败", e);
-            SecurityExceptionContent.setException(e);
+            EzSecurityContent.setException(e);
         }
         return true;
     }
@@ -82,7 +81,7 @@ public class DefaultSecurityLogic implements SecurityLogic {
      */
     protected boolean executeLogin(ServletRequest request, ServletResponse response, Subject subject,
                                    SubjectProfile subjectProfile) {
-        AuthClient currentClient = ClientContent.getCurrentClient();
+        AuthClient currentClient = EzSecurityContent.getCurrentClient();
         if (!subject.isAuthenticated()) {
             SecurityToken token = new SecurityToken(subjectProfile);
             boolean ret = currentClient.signInBefore(subjectProfile, request, response);

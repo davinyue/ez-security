@@ -52,5 +52,5 @@ public class AuthConstant {
     /**
      * 应用程序角色
      */
-    public static final String APPLICATION_ROLE_CODE = "user";
+    public static final String APPLICATION_ROLE_CODE = "application";
 }

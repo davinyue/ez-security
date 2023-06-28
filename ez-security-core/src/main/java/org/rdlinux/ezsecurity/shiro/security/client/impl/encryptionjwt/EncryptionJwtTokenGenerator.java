@@ -14,9 +14,9 @@ import java.util.UUID;
 
 public class EncryptionJwtTokenGenerator {
     /**
-     * 分隔符
+     * 分隔符,两个'_'
      */
-    public static final String SPLIT_STR = "@";
+    public static final String SPLIT_STR = "__";
     /**
      * 过期key
      */

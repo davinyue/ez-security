@@ -1,8 +1,7 @@
 package org.rdlinux.ezsecurity.shiro.security.filter;
 
 import org.apache.shiro.web.filter.authc.FormAuthenticationFilter;
-import org.rdlinux.ezsecurity.shiro.content.ClientContent;
-import org.rdlinux.ezsecurity.shiro.content.ServletContent;
+import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
 import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
 import org.rdlinux.ezsecurity.shiro.utils.SubjectUtils;
 
@@ -12,7 +11,7 @@ import javax.servlet.ServletResponse;
 public class CustomFormAuthenticationFilter extends FormAuthenticationFilter {
     @Override
     protected boolean isAccessAllowed(ServletRequest request, ServletResponse response, Object mappedValue) {
-        AuthClient currentClient = ClientContent.getCurrentClient();
+        AuthClient currentClient = EzSecurityContent.getCurrentClient();
         if (currentClient == null) {
             return false;
         }
@@ -26,8 +25,8 @@ public class CustomFormAuthenticationFilter extends FormAuthenticationFilter {
 
     @Override
     protected boolean onAccessDenied(ServletRequest request, ServletResponse response) throws Exception {
-        AuthClient currentClient = ClientContent.getCurrentClient();
-        currentClient.onUnauthorized(ServletContent.getRequest(), ServletContent.getResponse());
+        AuthClient currentClient = EzSecurityContent.getCurrentClient();
+        currentClient.onUnauthorized(EzSecurityContent.getRequest(), EzSecurityContent.getResponse());
         return false;
     }
 }

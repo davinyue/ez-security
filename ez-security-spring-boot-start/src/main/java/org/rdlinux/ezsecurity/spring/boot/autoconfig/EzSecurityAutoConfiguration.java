@@ -14,7 +14,8 @@ import org.apache.shiro.web.mgt.DefaultWebSecurityManager;
 import org.apache.shiro.web.mgt.DefaultWebSubjectFactory;
 import org.apache.shiro.web.servlet.SimpleCookie;
 import org.rdlinux.ezsecurity.constant.AuthConstant;
-import org.rdlinux.ezsecurity.constant.ErrorConstant;
+import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
+import org.rdlinux.ezsecurity.shiro.holder.ErrorConstantHolder;
 import org.rdlinux.ezsecurity.shiro.redis.cache.ShiroRedisCacheManager;
 import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
 import org.rdlinux.ezsecurity.shiro.security.client.ClientHolder;
@@ -70,11 +71,34 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
     public void setBeanFactory(@NonNull BeanFactory beanFactory) throws BeansException {
         this.beanFactory = beanFactory;
         this.initRedisTemplate();
-        ErrorConstant.UN_AUTHENTICATED = this.ezSecurityProperties.getUnAuthenticatedCode();
-        ErrorConstant.UN_AUTHORIZED = this.ezSecurityProperties.getUnAuthorizedCode();
+        this.initEzSecurityContent();
+    }
+
+    /**
+     * 初始化content
+     */
+    private void initEzSecurityContent() {
         EzSecurityConfigurationAdvice configurationAdvice = this.getConfigurationAdvice();
-        ErrorConstant.CODE_MAP_MSG.put(ErrorConstant.UN_AUTHENTICATED, configurationAdvice.getUnAuthenticatedMsg());
-        ErrorConstant.CODE_MAP_MSG.put(ErrorConstant.UN_AUTHORIZED, configurationAdvice.getUnAuthorizedMsg());
+        EzSecurityContent.setErrorConstantHolder(new ErrorConstantHolder() {
+            @Override
+            public int getUnAuthenticated() {
+                return EzSecurityAutoConfiguration.this.ezSecurityProperties.getUnAuthenticatedCode();
+            }
+
+            @Override
+            public int getUnAuthorized() {
+                return EzSecurityAutoConfiguration.this.ezSecurityProperties.getUnAuthorizedCode();
+            }
+
+            @Override
+            public String getErrorMsg(int code) {
+                if (code == EzSecurityAutoConfiguration.this.ezSecurityProperties.getUnAuthenticatedCode()) {
+                    return configurationAdvice.getUnAuthenticatedMsg();
+                } else {
+                    return configurationAdvice.getUnAuthorizedMsg();
+                }
+            }
+        });
     }
 
     @SuppressWarnings({"rawtypes"})

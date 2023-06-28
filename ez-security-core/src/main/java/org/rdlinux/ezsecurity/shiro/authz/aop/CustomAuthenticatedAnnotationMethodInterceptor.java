@@ -6,7 +6,8 @@ import org.apache.shiro.authz.AuthorizationException;
 import org.apache.shiro.authz.aop.AuthorizingAnnotationHandler;
 import org.apache.shiro.authz.aop.AuthorizingAnnotationMethodInterceptor;
 import org.rdlinux.ErrorCodeException;
-import org.rdlinux.ezsecurity.constant.ErrorConstant;
+import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
+import org.rdlinux.ezsecurity.shiro.holder.ErrorConstantHolder;
 
 public class CustomAuthenticatedAnnotationMethodInterceptor extends AuthorizingAnnotationMethodInterceptor {
     public CustomAuthenticatedAnnotationMethodInterceptor() {
@@ -23,8 +24,9 @@ public class CustomAuthenticatedAnnotationMethodInterceptor extends AuthorizingA
             ((AuthorizingAnnotationHandler) this.getHandler()).assertAuthorized(this.getAnnotation(mi));
         } catch (AuthorizationException ae) {
             if (ae.getCause() == null) {
-                ae.initCause(new ErrorCodeException(ErrorConstant.UN_AUTHENTICATED,
-                        ErrorConstant.getMsg(ErrorConstant.UN_AUTHENTICATED)));
+                ErrorConstantHolder errorConstantHolder = EzSecurityContent.getErrorConstantHolder();
+                ae.initCause(new ErrorCodeException(errorConstantHolder.getUnAuthenticated(),
+                        errorConstantHolder.getErrorMsg(errorConstantHolder.getUnAuthenticated())));
             }
             throw ae;
         }

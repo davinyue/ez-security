@@ -4,7 +4,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.apache.shiro.web.servlet.AdviceFilter;
 import org.rdlinux.Ret;
-import org.rdlinux.ezsecurity.shiro.content.ClientContent;
+import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
 import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
 import org.rdlinux.luava.servlet.HttpServletUtils;
 
@@ -24,7 +24,7 @@ public class LoginFilter extends AdviceFilter {
     @Override
     protected boolean preHandle(ServletRequest request, ServletResponse response) throws Exception {
         HttpServletRequest httpServletRequest = (HttpServletRequest) request;
-        AuthClient currentClient = ClientContent.getCurrentClient();
+        AuthClient currentClient = EzSecurityContent.getCurrentClient();
         String loginUrl = currentClient.getAuthUrl(request);
         if (HttpServletUtils.isAjax(httpServletRequest)) {
             HttpServletUtils.responseJson(httpServletRequest, (HttpServletResponse) response, Ret.success(loginUrl));
