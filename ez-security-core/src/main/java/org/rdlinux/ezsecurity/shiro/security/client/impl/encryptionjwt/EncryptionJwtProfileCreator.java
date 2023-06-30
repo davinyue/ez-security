@@ -34,6 +34,16 @@ public class EncryptionJwtProfileCreator implements ProfileCreator {
         this.publicKeyHolder = publicKeyHolder;
     }
 
+    public static String decodeToken(String token) {
+        try {
+            while (token.contains("%")) {
+                token = URLDecoder.decode(token, "UTF-8");
+            }
+        } catch (Exception ignored) {
+        }
+        return token;
+    }
+
     private String getPublicKey() {
         if (this.publicKeyHolder != null) {
             return this.publicKeyHolder.getPublicKey();
@@ -53,7 +63,7 @@ public class EncryptionJwtProfileCreator implements ProfileCreator {
             return null;
         }
         SubjectProfile profile;
-        String token = this.decodeToken(credentials.get());
+        String token = EncryptionJwtProfileCreator.decodeToken(credentials.get());
         String[] jwt = token.split(EncryptionJwtTokenGenerator.SPLIT_STR);
         ErrorConstantHolder errorConstantHolder = EzSecurityContent.getErrorConstantHolder();
         // 无效格式
@@ -81,18 +91,8 @@ public class EncryptionJwtProfileCreator implements ProfileCreator {
         return profile;
     }
 
-    public String decodeToken(String token) {
-        try {
-            while (token.contains("%")) {
-                token = URLDecoder.decode(token, "UTF-8");
-            }
-        } catch (Exception ignored) {
-        }
-        return token;
-    }
-
     @FunctionalInterface
-    public static interface PublicKeyHolder {
+    public interface PublicKeyHolder {
         String getPublicKey();
     }
 }
