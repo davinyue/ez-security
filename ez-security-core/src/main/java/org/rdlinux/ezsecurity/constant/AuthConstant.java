@@ -16,7 +16,7 @@ public class AuthConstant {
     /**
      * 默认用户认证参数
      */
-    public static final String USER_AUTH_TOKEN_NAME = "x_auth_token";
+    public static final String USER_AUTH_TOKEN_NAME = "x-auth-token";
     /**
      * 应用程序默认认证类型
      */
@@ -24,7 +24,7 @@ public class AuthConstant {
     /**
      * 默认应用程序认证参数
      */
-    public static final String APPLICATION_AUTH_TOKEN_NAME = "x_auth_access_token";
+    public static final String APPLICATION_AUTH_TOKEN_NAME = "x-auth-access-token";
     /**
      * 默认认证拦截器名称
      */
@@ -36,7 +36,7 @@ public class AuthConstant {
     /**
      * shiro session cookie name
      */
-    public static final String SESSION_ID_COOKIE_NAME = "shrio_sesssion_id";
+    public static final String SESSION_ID_COOKIE_NAME = "shrio-sesssion-id";
     /**
      * 认证类型参数
      */
