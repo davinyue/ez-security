@@ -198,7 +198,7 @@ public class DefaultOauth2Service implements Oauth2Service {
         Map<String, Object> urlParam = null;
         Header header = null;
         if (this.getProfileRequestScheme().isInHeader()) {
-            header = new BasicHeader(this.getProfileRequestScheme().getParamName(), "token " +
+            header = new BasicHeader(this.getProfileRequestScheme().getParamName(), "Bearer " +
                     accessToken.getAccessToken());
         } else {
             urlParam = new HashMap<>();

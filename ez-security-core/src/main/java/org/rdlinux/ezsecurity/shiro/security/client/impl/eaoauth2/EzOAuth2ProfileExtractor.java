@@ -22,9 +22,10 @@ public class EzOAuth2ProfileExtractor implements OAuth2ProfileExtractor<EzOauth2
         }
         Map<String, Object> attributes = ret.getData();
         profile.setAttributes(attributes);
-        profile.setUserId((String) attributes.get("userId"));
-        profile.setUserToken((String) attributes.get("userToken"));
-        profile.setUserTokenExpiresIn(Long.parseLong(attributes.get("userTokenExpiresIn").toString()));
+        profile.setUserId((String) attributes.get(EzOauth2Resource.Fields.userId));
+        profile.setUserToken((String) attributes.get(EzOauth2Resource.Fields.userToken));
+        profile.setUserTokenExpiresIn(Long.parseLong(attributes.get(EzOauth2Resource.Fields.userTokenExpiresIn)
+                .toString()));
         return profile;
     }
 

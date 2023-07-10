@@ -27,7 +27,9 @@ public class LoginFilter extends AdviceFilter {
         AuthClient currentClient = EzSecurityContent.getCurrentClient();
         String loginUrl = currentClient.getAuthUrl(request);
         if (HttpServletUtils.isAjax(httpServletRequest)) {
-            HttpServletUtils.responseJson(httpServletRequest, (HttpServletResponse) response, Ret.success(loginUrl));
+            HttpServletUtils.responseJson(httpServletRequest, (HttpServletResponse) response,
+                    EzSecurityContent.getResponseRetConvert().convert(Ret.success(loginUrl),
+                            (HttpServletRequest) request));
         } else {
             ((HttpServletResponse) response).sendRedirect(loginUrl);
         }

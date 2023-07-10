@@ -82,7 +82,7 @@ public class DefaultSecurityLogic implements SecurityLogic {
     protected boolean executeLogin(ServletRequest request, ServletResponse response, Subject subject,
                                    SubjectProfile subjectProfile) {
         AuthClient currentClient = EzSecurityContent.getCurrentClient();
-        if (!subject.isAuthenticated()) {
+        if (!currentClient.lazyAuth() || !subject.isAuthenticated()) {
             SecurityToken token = new SecurityToken(subjectProfile);
             boolean ret = currentClient.signInBefore(subjectProfile, request, response);
             if (ret) {

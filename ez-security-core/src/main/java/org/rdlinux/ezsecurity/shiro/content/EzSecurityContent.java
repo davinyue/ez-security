@@ -1,5 +1,6 @@
 package org.rdlinux.ezsecurity.shiro.content;
 
+import org.rdlinux.ezsecurity.ResponseRetConvert;
 import org.rdlinux.ezsecurity.shiro.holder.ErrorConstantHolder;
 import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
 
@@ -34,6 +35,11 @@ public class EzSecurityContent {
      * 异常常量持有器
      */
     private static ErrorConstantHolder errorConstantHolder = new ErrorConstantHolder() {
+    };
+    /**
+     * 返回结果转换
+     */
+    private static ResponseRetConvert responseRetConvert = new ResponseRetConvert() {
     };
 
     /**
@@ -129,5 +135,19 @@ public class EzSecurityContent {
      */
     public static void setException(Exception exception) {
         exceptionThreadLocal.set(exception);
+    }
+
+    /**
+     * 获取当前请求异常信息
+     */
+    public static ResponseRetConvert getResponseRetConvert() {
+        return EzSecurityContent.responseRetConvert;
+    }
+
+    /**
+     * 设置当前请求异常信息
+     */
+    public static void setResponseRetConvert(ResponseRetConvert responseRetConvert) {
+        EzSecurityContent.responseRetConvert = responseRetConvert;
     }
 }

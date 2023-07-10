@@ -99,6 +99,7 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
                 }
             }
         });
+        EzSecurityContent.setResponseRetConvert(configurationAdvice.getResponseRetConvert());
     }
 
     @SuppressWarnings({"rawtypes"})

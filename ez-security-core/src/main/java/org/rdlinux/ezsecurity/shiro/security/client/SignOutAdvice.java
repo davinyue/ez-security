@@ -1,6 +1,7 @@
 package org.rdlinux.ezsecurity.shiro.security.client;
 
 import org.rdlinux.Ret;
+import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
 import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
 import org.rdlinux.luava.servlet.HttpServletUtils;
 
@@ -20,7 +21,8 @@ public interface SignOutAdvice {
      * 当是ajax请求登出时
      */
     default void onAjaxSignOutAfter(SubjectProfile subjectProfile, ServletRequest request, ServletResponse response) {
-        HttpServletUtils.responseJson((HttpServletRequest) request, (HttpServletResponse) response, Ret.success(null));
+        HttpServletUtils.responseJson((HttpServletRequest) request, (HttpServletResponse) response,
+                EzSecurityContent.getResponseRetConvert().convert(Ret.success(null), (HttpServletRequest) request));
     }
 
     /**

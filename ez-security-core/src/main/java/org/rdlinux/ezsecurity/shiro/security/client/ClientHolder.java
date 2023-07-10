@@ -53,6 +53,7 @@ public class ClientHolder {
         for (AuthClient authClient : this.authClients) {
             if (authClient.isSupport(request)) {
                 ret = authClient;
+                break;
             }
         }
         return ret;

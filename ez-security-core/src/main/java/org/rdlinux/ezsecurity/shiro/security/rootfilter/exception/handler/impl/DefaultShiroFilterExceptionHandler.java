@@ -3,6 +3,7 @@ package org.rdlinux.ezsecurity.shiro.security.rootfilter.exception.handler.impl;
 import lombok.extern.slf4j.Slf4j;
 import org.rdlinux.ErrorCodeException;
 import org.rdlinux.Ret;
+import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
 import org.rdlinux.ezsecurity.shiro.security.rootfilter.exception.handler.ShiroFilterExceptionHandler;
 import org.rdlinux.luava.servlet.HttpServletUtils;
 
@@ -34,7 +35,8 @@ public class DefaultShiroFilterExceptionHandler implements ShiroFilterExceptionH
                 errorCode = ((ErrorCodeException) exception).getErrorCode();
             }
             HttpServletUtils.responseJson((HttpServletRequest) servletRequest, (HttpServletResponse) servletResponse,
-                    Ret.fail(errorCode, message));
+                    EzSecurityContent.getResponseRetConvert().convert(Ret.fail(errorCode, message),
+                            (HttpServletRequest) servletRequest));
         } else {
             throw new ServletException(exception.getMessage(), exception);
         }
