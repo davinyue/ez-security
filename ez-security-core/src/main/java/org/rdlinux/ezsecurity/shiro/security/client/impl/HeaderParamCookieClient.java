@@ -8,6 +8,9 @@ import org.rdlinux.ezsecurity.shiro.security.credentials.extractor.impl.HeaderPa
 import org.rdlinux.ezsecurity.shiro.security.profile.ProfileCreator;
 
 import javax.servlet.ServletRequest;
+import javax.servlet.ServletResponse;
+import javax.servlet.http.Cookie;
+import javax.servlet.http.HttpServletResponse;
 
 @Getter
 @Setter
@@ -28,13 +31,12 @@ public class HeaderParamCookieClient extends BaseClient {
     }
 
     @Override
-    public boolean isSupport(ServletRequest request) {
-        boolean clientNameInUrl = super.isSupport(request);
-        if (clientNameInUrl) {
-            return true;
-        } else {
-            return this.getCredentialsExtractor().extract(request) != null;
-        }
+    public void onAutoAuthorizedException(Exception exception, ServletRequest request, ServletResponse response) {
+        Cookie cookie = new Cookie(this.getCookieName(), null);
+        //会话级cookie，关闭浏览器失效
+        cookie.setMaxAge(-1);
+        cookie.setPath("/");
+        ((HttpServletResponse) response).addCookie(cookie);
     }
 
     @Override

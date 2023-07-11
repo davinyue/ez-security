@@ -28,9 +28,14 @@ public interface AuthClient extends SignInAdvice, SignOutAdvice, AuthorizedAdvic
     String getAuthType();
 
     /**
-     * 判断当前请求是否支持该client
+     * 根据认证类型名称判断当前请求是否支持该client
      */
-    boolean isSupport(ServletRequest request);
+    boolean isSupportByName(ServletRequest request);
+
+    /**
+     * 根据token判断当前请求是否支持该client
+     */
+    boolean isSupportByToken(ServletRequest request);
 
     /**
      * 根据request解析请求方属性

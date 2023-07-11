@@ -14,4 +14,6 @@ public class EncryptionJwtAuthClient extends HeaderParamCookieClient {
     public EncryptionJwtAuthClient(String name, String paramName, EncryptionJwtProfileCreator profileCreator) {
         super(name, paramName, paramName, paramName, profileCreator);
     }
+
+
 }

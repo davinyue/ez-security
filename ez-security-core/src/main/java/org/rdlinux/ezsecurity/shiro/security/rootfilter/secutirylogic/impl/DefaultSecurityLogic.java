@@ -70,6 +70,7 @@ public class DefaultSecurityLogic implements SecurityLogic {
                 subject.logout();
             }
         } catch (Exception e) {
+            currentClient.onAutoAuthorizedException(e, request, response);
             log.error("执行登录失败", e);
             EzSecurityContent.setException(e);
         }

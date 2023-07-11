@@ -7,9 +7,6 @@ import org.apache.shiro.util.Assert;
 import org.rdlinux.ezsecurity.shiro.security.credentials.extractor.impl.HeaderCredentialsExtractor;
 import org.rdlinux.ezsecurity.shiro.security.profile.ProfileCreator;
 
-import javax.servlet.ServletRequest;
-import javax.servlet.http.HttpServletRequest;
-
 @Getter
 @Setter
 @NoArgsConstructor
@@ -23,18 +20,6 @@ public class HeaderClient extends BaseClient {
         this.setCredentialsExtractor(new HeaderCredentialsExtractor(this.headerName));
         this.setProfileCreator(profileCreator);
         this.authUrl = authUrl;
-    }
-
-    @Override
-    public boolean isSupport(ServletRequest request) {
-        boolean clientNameInUrl = super.isSupport(request);
-        if (clientNameInUrl) {
-            return true;
-        } else {
-            HttpServletRequest httpServletRequest = (HttpServletRequest) request;
-            String headerValue = httpServletRequest.getHeader(this.headerName);
-            return headerValue != null && !headerValue.isEmpty();
-        }
     }
 
     @Override

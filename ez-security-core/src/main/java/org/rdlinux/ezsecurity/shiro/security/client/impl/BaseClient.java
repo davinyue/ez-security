@@ -54,9 +54,14 @@ public abstract class BaseClient implements AuthClient {
     }
 
     @Override
-    public boolean isSupport(ServletRequest request) {
+    public boolean isSupportByName(ServletRequest request) {
         String clientName = request.getParameter(AuthConstant.AUTH_TYPE_PARAM);
         return clientName != null && clientName.equals(this.getAuthType());
+    }
+
+    @Override
+    public boolean isSupportByToken(ServletRequest request) {
+        return this.getCredentialsExtractor().extract(request) != null;
     }
 
     @Override

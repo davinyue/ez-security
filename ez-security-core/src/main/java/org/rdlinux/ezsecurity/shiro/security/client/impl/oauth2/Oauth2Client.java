@@ -67,13 +67,18 @@ public class Oauth2Client extends BaseClient {
     }
 
     @Override
-    public boolean isSupport(ServletRequest request) {
-        boolean ret = super.isSupport(request);
+    public boolean isSupportByName(ServletRequest request) {
+        boolean ret = super.isSupportByName(request);
         if (!ret) {
             String state = request.getParameter(OAuthConstants.STATE);
             ret = this.getName().equals(state);
         }
         return ret;
+    }
+
+    @Override
+    public boolean isSupportByToken(ServletRequest request) {
+        return false;
     }
 
     @Override

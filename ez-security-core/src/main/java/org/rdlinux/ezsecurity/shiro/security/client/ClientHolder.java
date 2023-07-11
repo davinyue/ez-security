@@ -49,12 +49,23 @@ public class ClientHolder {
     }
 
     public AuthClient find(ServletRequest request) {
-        AuthClient ret = this.defaultAuthClient;
+        AuthClient ret = null;
         for (AuthClient authClient : this.authClients) {
-            if (authClient.isSupport(request)) {
+            if (authClient.isSupportByName(request)) {
                 ret = authClient;
                 break;
             }
+        }
+        if (ret == null) {
+            for (AuthClient authClient : this.authClients) {
+                if (authClient.isSupportByToken(request)) {
+                    ret = authClient;
+                    break;
+                }
+            }
+        }
+        if (ret == null) {
+            ret = this.defaultAuthClient;
         }
         return ret;
     }

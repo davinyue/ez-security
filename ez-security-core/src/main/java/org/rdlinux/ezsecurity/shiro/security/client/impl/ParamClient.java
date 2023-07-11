@@ -7,8 +7,6 @@ import org.apache.shiro.util.Assert;
 import org.rdlinux.ezsecurity.shiro.security.credentials.extractor.impl.ParamCredentialsExtractor;
 import org.rdlinux.ezsecurity.shiro.security.profile.ProfileCreator;
 
-import javax.servlet.ServletRequest;
-
 @Getter
 @Setter
 @NoArgsConstructor
@@ -22,16 +20,6 @@ public class ParamClient extends BaseClient {
         this.setCredentialsExtractor(new ParamCredentialsExtractor(this.paramName));
         this.setProfileCreator(profileCreator);
         this.authUrl = authUrl;
-    }
-
-    @Override
-    public boolean isSupport(ServletRequest request) {
-        boolean clientNameInUrl = super.isSupport(request);
-        if (clientNameInUrl) {
-            return true;
-        } else {
-            return this.getCredentialsExtractor().extract(request) != null;
-        }
     }
 
     @Override

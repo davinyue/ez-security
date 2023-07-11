@@ -24,7 +24,7 @@ public interface AuthorizedAdvice {
     }
 
     /**
-     * 当认证失败时
+     * 当请求被拒绝时, 可以重定向到登录页面或者返回固定json
      */
     default void onUnauthorized(ServletRequest request, ServletResponse response) {
         if (HttpServletUtils.isAjax((HttpServletRequest) request)) {
@@ -32,5 +32,11 @@ public interface AuthorizedAdvice {
         } else {
             this.onOtherUnAuthorized(request, response);
         }
+    }
+
+    /**
+     * 当执行自动认证异常时,在此接口中可以清理无效cookie, 或者其它无效凭证, 不可直接返回数据和重定向
+     */
+    default void onAutoAuthorizedException(Exception exception, ServletRequest request, ServletResponse response) {
     }
 }
