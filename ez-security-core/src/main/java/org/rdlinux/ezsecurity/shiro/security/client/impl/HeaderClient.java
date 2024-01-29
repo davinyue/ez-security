@@ -12,14 +12,12 @@ import org.rdlinux.ezsecurity.shiro.security.profile.ProfileCreator;
 @NoArgsConstructor
 public class HeaderClient extends BaseClient {
     private String headerName;
-    private String authUrl;
 
-    public HeaderClient(String name, String headerName, ProfileCreator profileCreator, String authUrl) {
+    public HeaderClient(String name, String headerName, ProfileCreator profileCreator) {
         this.setName(name);
         this.headerName = headerName;
         this.setCredentialsExtractor(new HeaderCredentialsExtractor(this.headerName));
         this.setProfileCreator(profileCreator);
-        this.authUrl = authUrl;
     }
 
     @Override

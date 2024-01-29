@@ -14,8 +14,7 @@ public class TokenTest {
         System.out.println("公钥:" + stringKeyPair.getPublicKey());
         System.out.println("私钥:" + stringKeyPair.getPrivateKey());
         EncryptionJwtTokenGenerator generator = new EncryptionJwtTokenGenerator(stringKeyPair.getPrivateKey());
-        SubjectProfile subjectProfile = new SubjectProfile("jwt");
-        subjectProfile.setId("1234");
+        SubjectProfile subjectProfile = new SubjectProfile("1234", "jwt");
         subjectProfile.getAttributes().put("name", "张三");
         String token = generator.generate(7000, subjectProfile);
         System.out.println(token);
@@ -33,8 +32,7 @@ public class TokenTest {
         System.out.println("公钥:" + stringKeyPair.getPublicKey());
         System.out.println("私钥:" + stringKeyPair.getPrivateKey());
         EncryptionJwtTokenGenerator generator = new EncryptionJwtTokenGenerator(stringKeyPair.getPrivateKey());
-        SubjectProfile subjectProfile = new SubjectProfile("jwt");
-        subjectProfile.setId("1234");
+        SubjectProfile subjectProfile = new SubjectProfile("1234", "jwt");
         subjectProfile.getAttributes().put("name", "张三");
         String token = generator.generate(7000, subjectProfile);
         System.out.println(token);

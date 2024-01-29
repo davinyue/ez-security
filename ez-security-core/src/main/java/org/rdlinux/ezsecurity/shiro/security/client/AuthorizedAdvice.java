@@ -39,4 +39,11 @@ public interface AuthorizedAdvice {
      */
     default void onAutoAuthorizedException(Exception exception, ServletRequest request, ServletResponse response) {
     }
+
+    /**
+     * 当认证通过时
+     */
+    default void onAuthorized(ServletRequest request) {
+
+    }
 }

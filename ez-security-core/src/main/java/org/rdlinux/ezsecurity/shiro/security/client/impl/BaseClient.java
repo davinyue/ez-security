@@ -38,6 +38,9 @@ public abstract class BaseClient implements AuthClient {
     @Override
     public SubjectProfile getSubjectProfile(ServletRequest request) {
         Credentials credentials = this.credentialsExtractor.extract(request);
+        if (credentials == null) {
+            return null;
+        }
         SubjectProfile subjectProfile = this.profileCreator.create(credentials);
         if (subjectProfile != null) {
             subjectProfile.setAuthType(this.getAuthType());

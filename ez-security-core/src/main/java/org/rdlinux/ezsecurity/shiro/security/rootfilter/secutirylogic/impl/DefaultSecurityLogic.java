@@ -40,10 +40,22 @@ public class DefaultSecurityLogic implements SecurityLogic {
         AuthClient currentClient = this.clientHolder.find(request);
         EzSecurityContent.setCurrentClient(currentClient);
         boolean access = this.isAccessAllowed(subject);
-        if (!access) {
-            return this.onAccessDenied(request, response, subject);
+        boolean ret = true;
+        try {
+            //执行自动登录
+            if (!access) {
+                ret = this.executeAutoLogin(request, response, subject);
+            }
+            //当登录成功后, 执行认证通过回调
+            if (ret) {
+                currentClient.onAuthorized(request);
+            }
+        } catch (Exception e) {
+            currentClient.onAutoAuthorizedException(e, request, response);
+            log.error("执行登录失败", e);
+            EzSecurityContent.setException(e);
         }
-        return true;
+        return ret;
     }
 
     /**
@@ -57,22 +69,16 @@ public class DefaultSecurityLogic implements SecurityLogic {
     /**
      * 当不允许访问时-->执行登录
      */
-    protected boolean onAccessDenied(ServletRequest request, ServletResponse response, Subject subject) {
+    protected boolean executeAutoLogin(ServletRequest request, ServletResponse response, Subject subject) {
         AuthClient currentClient = EzSecurityContent.getCurrentClient();
-        try {
-            SubjectProfile subjectProfile = currentClient.getSubjectProfile(request);
-            if (subjectProfile != null) {
-                request.setAttribute(SUBJECT_PROFILE_KEY, subjectProfile);
-                return this.executeLogin(request, response, subject, subjectProfile);
-            }
-            //当凭证解析失败, 并且没有开启惰性认证并且当前subject是登录的时候, 登出subject防止请求通过
-            else if (!currentClient.lazyAuth() && subject.isAuthenticated()) {
-                subject.logout();
-            }
-        } catch (Exception e) {
-            currentClient.onAutoAuthorizedException(e, request, response);
-            log.error("执行登录失败", e);
-            EzSecurityContent.setException(e);
+        SubjectProfile subjectProfile = currentClient.getSubjectProfile(request);
+        if (subjectProfile != null) {
+            request.setAttribute(SUBJECT_PROFILE_KEY, subjectProfile);
+            return this.executeLogin(request, response, subject, subjectProfile);
+        }
+        //当凭证解析失败, 并且没有开启惰性认证并且当前subject是登录的时候, 登出subject防止请求通过
+        else if (!currentClient.lazyAuth() && subject.isAuthenticated()) {
+            subject.logout();
         }
         return true;
     }

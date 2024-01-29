@@ -5,7 +5,7 @@
     <parent>
         <artifactId>ez-security</artifactId>
         <groupId>org.rdlinux</groupId>
-        <version>0.0.7</version>
+        <version>0.0.8</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
@@ -53,8 +53,8 @@
         <maven.compiler.source>1.8</maven.compiler.source>
         <maven.compiler.target>1.8</maven.compiler.target>
         <maven.compiler.compilerVersion>1.8</maven.compiler.compilerVersion>
-        <spring.vsersion>5.3.27</spring.vsersion>
-        <spring.boot.vsersion>2.7.12</spring.boot.vsersion>
+        <spring.vsersion>5.3.31</spring.vsersion>
+        <spring.boot.vsersion>2.7.18</spring.boot.vsersion>
     </properties>
 
     <dependencies>

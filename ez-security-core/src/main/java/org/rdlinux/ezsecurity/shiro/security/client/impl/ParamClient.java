@@ -12,14 +12,12 @@ import org.rdlinux.ezsecurity.shiro.security.profile.ProfileCreator;
 @NoArgsConstructor
 public class ParamClient extends BaseClient {
     private String paramName;
-    private String authUrl;
 
-    public ParamClient(String name, String paramName, ProfileCreator profileCreator, String authUrl) {
+    public ParamClient(String name, String paramName, ProfileCreator profileCreator) {
         this.setName(name);
         this.paramName = paramName;
         this.setCredentialsExtractor(new ParamCredentialsExtractor(this.paramName));
         this.setProfileCreator(profileCreator);
-        this.authUrl = authUrl;
     }
 
     @Override

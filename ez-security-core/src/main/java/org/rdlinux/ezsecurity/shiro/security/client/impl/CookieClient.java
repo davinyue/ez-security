@@ -17,14 +17,12 @@ import javax.servlet.http.HttpServletResponse;
 @NoArgsConstructor
 public class CookieClient extends BaseClient {
     private String cookieName;
-    private String authUrl;
 
-    public CookieClient(String name, String cookieName, ProfileCreator profileCreator, String authUrl) {
+    public CookieClient(String name, String cookieName, ProfileCreator profileCreator) {
         this.setName(name);
         this.cookieName = cookieName;
         this.setCredentialsExtractor(new CookieCredentialsExtractor(this.cookieName));
         this.setProfileCreator(profileCreator);
-        this.authUrl = authUrl;
     }
 
     @Override

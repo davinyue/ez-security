@@ -27,8 +27,15 @@ public class SubjectProfile implements Serializable {
      */
     private String authType;
 
-    public SubjectProfile(String authType) {
+    public SubjectProfile(String id) {
+        Assert.notEmpty(id, "id can not be null");
+        this.id = id;
+    }
+
+    public SubjectProfile(String id, String authType) {
+        Assert.notEmpty(id, "id can not be null");
         Assert.notEmpty(authType, "authType can not be null");
+        this.id = id;
         this.authType = authType;
     }
 
