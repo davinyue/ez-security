@@ -45,9 +45,7 @@ public class DefaultSecurityLogic implements SecurityLogic {
             //执行自动登录
             if (!access) {
                 ret = this.executeAutoLogin(request, response, subject);
-            }
-            //当登录成功后, 执行认证通过回调
-            if (ret) {
+            } else {
                 currentClient.onAuthorized(request);
             }
         } catch (Exception e) {
@@ -88,15 +86,15 @@ public class DefaultSecurityLogic implements SecurityLogic {
      */
     protected boolean executeLogin(ServletRequest request, ServletResponse response, Subject subject,
                                    SubjectProfile subjectProfile) {
+        boolean ret = true;
         AuthClient currentClient = EzSecurityContent.getCurrentClient();
         if (!currentClient.lazyAuth() || !subject.isAuthenticated()) {
             SecurityToken token = new SecurityToken(subjectProfile);
-            boolean ret = currentClient.signInBefore(subjectProfile, request, response);
+            ret = currentClient.signInBefore(subjectProfile, request, response);
             if (ret) {
                 subject.login(token);
                 ret = currentClient.signInAfter(subjectProfile, request, response);
             }
-            return ret;
         }
         if (this.enableSession) {
             // 更新key与sessionId的映射
@@ -109,6 +107,7 @@ public class DefaultSecurityLogic implements SecurityLogic {
             } catch (Exception ignored) {
             }
         }
-        return true;
+        currentClient.onAuthorized(request);
+        return ret;
     }
 }
