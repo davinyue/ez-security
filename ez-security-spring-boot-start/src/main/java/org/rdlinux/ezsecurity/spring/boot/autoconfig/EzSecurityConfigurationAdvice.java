@@ -49,7 +49,7 @@ public interface EzSecurityConfigurationAdvice {
     }
 
     /**
-     * 获取结果转换器
+     * 获取异常反回结果转换器
      */
     default ResponseRetConvert getResponseRetConvert() {
         return new ResponseRetConvert() {

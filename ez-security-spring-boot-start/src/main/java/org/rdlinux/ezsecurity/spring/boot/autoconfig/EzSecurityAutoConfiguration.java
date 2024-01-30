@@ -122,6 +122,7 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
     public void init() {
         this.clients = new LinkedList<>();
         this.clients = this.getConfigurationAdvice().getClients(this.clients);
+        this.clients.sort(Comparator.comparingInt(AuthClient::getOrder));
     }
 
     /**

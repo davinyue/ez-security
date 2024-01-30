@@ -29,6 +29,10 @@ public abstract class BaseClient implements AuthClient {
     private String homePage;
     private String name;
     private String loginUrl;
+    /**
+     * 匹配顺序, 越小优先级越高
+     */
+    private int order;
 
     public BaseClient(CredentialsExtractor credentialsExtractor, ProfileCreator profileCreator) {
         this.credentialsExtractor = credentialsExtractor;

@@ -72,4 +72,11 @@ public interface AuthClient extends SignInAdvice, SignOutAdvice, AuthorizedAdvic
     default Set<String> getPermissions(SubjectProfile profile) {
         return new HashSet<>();
     }
+
+    /**
+     * 获取匹配顺序, 越小优先级越高
+     */
+    default int getOrder() {
+        return 0;
+    }
 }

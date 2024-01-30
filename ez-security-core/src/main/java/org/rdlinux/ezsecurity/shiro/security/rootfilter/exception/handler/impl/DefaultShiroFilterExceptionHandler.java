@@ -6,6 +6,7 @@ import org.rdlinux.Ret;
 import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
 import org.rdlinux.ezsecurity.shiro.security.rootfilter.exception.handler.ShiroFilterExceptionHandler;
 import org.rdlinux.luava.servlet.HttpServletUtils;
+import org.slf4j.MDC;
 
 import javax.servlet.FilterChain;
 import javax.servlet.ServletException;
@@ -13,12 +14,19 @@ import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.util.UUID;
 
 @Slf4j
 public class DefaultShiroFilterExceptionHandler implements ShiroFilterExceptionHandler {
     @Override
     public void onException(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain chain,
                             Exception exception) throws ServletException {
+        String traceIdKye = "X-B3-TraceId";
+        String traceId = MDC.get(traceIdKye);
+        if (traceId == null) {
+            traceId = UUID.randomUUID().toString().replace("-", "").substring(4, 28);
+            MDC.put(traceIdKye, traceId);
+        }
         if (DefaultShiroFilterExceptionHandler.log.isErrorEnabled()) {
             DefaultShiroFilterExceptionHandler.log.error("异常信息", exception);
         }
@@ -34,8 +42,10 @@ public class DefaultShiroFilterExceptionHandler implements ShiroFilterExceptionH
             if (exception instanceof ErrorCodeException) {
                 errorCode = ((ErrorCodeException) exception).getErrorCode();
             }
+            Ret<Object> fail = Ret.fail(errorCode, message);
+            fail.setTraceId(traceId);
             HttpServletUtils.responseJson((HttpServletRequest) servletRequest, (HttpServletResponse) servletResponse,
-                    EzSecurityContent.getResponseRetConvert().convert(Ret.fail(errorCode, message),
+                    EzSecurityContent.getResponseRetConvert().convert(fail,
                             (HttpServletRequest) servletRequest));
         } else {
             throw new ServletException(exception.getMessage(), exception);
