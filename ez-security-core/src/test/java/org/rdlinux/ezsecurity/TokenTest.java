@@ -1,6 +1,6 @@
 package org.rdlinux.ezsecurity;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.rdlinux.ezsecurity.shiro.security.client.impl.encryptionjwt.EncryptionJwtProfileCreator;
 import org.rdlinux.ezsecurity.shiro.security.client.impl.encryptionjwt.EncryptionJwtTokenGenerator;
 import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
