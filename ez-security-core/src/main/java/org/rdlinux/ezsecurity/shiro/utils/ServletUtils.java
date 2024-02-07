@@ -1,5 +1,7 @@
 package org.rdlinux.ezsecurity.shiro.utils;
 
+import org.rdlinux.ezsecurity.utils.Assert;
+
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -10,6 +12,7 @@ public class ServletUtils {
      * 重定向, 解决url带有hash路由时浏览器会处理错误的问题
      */
     public static void redirect(String redirectUrl, HttpServletRequest request, HttpServletResponse response) {
+        Assert.notEmpty(redirectUrl, "RedirectUrl can not be null.");
         try {
             if (redirectUrl.contains("#")) {
                 String xForwardedPrefix = request.getHeader("x-forwarded-prefix");

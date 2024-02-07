@@ -88,7 +88,9 @@ public abstract class BaseClient implements AuthClient {
 
     @Override
     public void onOtherSignOutAfter(SubjectProfile subjectProfile, ServletRequest request, ServletResponse response) {
-        ServletUtils.redirect(this.signOutAfterUrl, (HttpServletRequest) request, (HttpServletResponse) response);
+        if (this.signOutAfterUrl != null && !this.signOutAfterUrl.isEmpty()) {
+            ServletUtils.redirect(this.signOutAfterUrl, (HttpServletRequest) request, (HttpServletResponse) response);
+        }
     }
 
     @Override
@@ -104,6 +106,8 @@ public abstract class BaseClient implements AuthClient {
     @Override
     public void onOtherUnAuthorized(ServletRequest request, ServletResponse response) {
         String authUrl = this.getAuthUrl(request);
-        ServletUtils.redirect(authUrl, (HttpServletRequest) request, (HttpServletResponse) response);
+        if (authUrl != null && !authUrl.isEmpty()) {
+            ServletUtils.redirect(authUrl, (HttpServletRequest) request, (HttpServletResponse) response);
+        }
     }
 }

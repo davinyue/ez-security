@@ -84,7 +84,9 @@ public class Oauth2Client extends BaseClient {
     @Override
     public void onOtherUnAuthorized(ServletRequest request, ServletResponse response) {
         String loginUrl = this.getAuthUrl(request);
-        ServletUtils.redirect(loginUrl, (HttpServletRequest) request, (HttpServletResponse) response);
+        if (loginUrl != null && !loginUrl.isEmpty()) {
+            ServletUtils.redirect(loginUrl, (HttpServletRequest) request, (HttpServletResponse) response);
+        }
     }
 
     @Override
@@ -104,7 +106,9 @@ public class Oauth2Client extends BaseClient {
         if (requestUrl == null || requestUrl.isEmpty()) {
             requestUrl = this.getHomePage();
         }
-        ServletUtils.redirect(requestUrl, servletRequest, (HttpServletResponse) response);
+        if (requestUrl != null && !requestUrl.isEmpty()) {
+            ServletUtils.redirect(requestUrl, servletRequest, (HttpServletResponse) response);
+        }
         return false;
     }
 }
