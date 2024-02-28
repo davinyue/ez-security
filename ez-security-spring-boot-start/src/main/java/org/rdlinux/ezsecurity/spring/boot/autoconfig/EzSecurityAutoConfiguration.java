@@ -205,7 +205,8 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
             @Override
             public Subject createSubject(final SubjectContext context) {
                 // 是否创建session
-                context.setSessionCreationEnabled(EzSecurityAutoConfiguration.this.ezSecurityProperties.getEnableSession());
+                context.setSessionCreationEnabled(EzSecurityAutoConfiguration.this.ezSecurityProperties
+                        .getEnableSession());
                 return super.createSubject(context);
             }
         });
@@ -262,7 +263,8 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         }
         shiroFilterFactoryBean.setFilters(filters);
         if (EzSecurityAutoConfiguration.log.isDebugEnabled()) {
-            EzSecurityAutoConfiguration.log.debug("配置拦截器的url" + this.ezSecurityProperties.getFilterChainDefinitions());
+            EzSecurityAutoConfiguration.log.debug(String.format("配置拦截器的url:%s",
+                    this.ezSecurityProperties.getFilterChainDefinitions()));
         }
         shiroFilterFactoryBean.setFilterChainDefinitionMap(this.ezSecurityProperties.getFilterChainDefinitions());
         shiroFilterFactoryBean.setExceptionHandler(this.getConfigurationAdvice().getShiroFilterExceptionHandler());
@@ -270,7 +272,7 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         filterRegistrationBean.setFilter(Objects.requireNonNull(shiroFilterFactoryBean.getObject()));
         filterRegistrationBean.addUrlPatterns("/*");
         filterRegistrationBean.setName("ezSecurityFilter");
-        filterRegistrationBean.setOrder(-100);
+        filterRegistrationBean.setOrder(this.ezSecurityProperties.getRootFilterOrder());
         filterRegistrationBean.setEnabled(true);
         return filterRegistrationBean;
     }

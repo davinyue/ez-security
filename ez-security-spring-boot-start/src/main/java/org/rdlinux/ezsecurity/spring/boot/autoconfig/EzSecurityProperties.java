@@ -54,4 +54,8 @@ public class EzSecurityProperties {
      * 未授权错误码
      */
     private int unAuthorizedCode = 1403;
+    /**
+     * shiro根拦截器执行顺序
+     */
+    private int rootFilterOrder = Integer.MIN_VALUE;
 }
