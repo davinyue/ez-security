@@ -1,10 +1,10 @@
 package org.rdlinux.ezsecurity.shiro.security.session;
 
-import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
-import org.rdlinux.ezsecurity.shiro.security.client.ClientHolder;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.shiro.web.session.mgt.DefaultWebSessionManager;
+import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
+import org.rdlinux.ezsecurity.shiro.security.client.ClientHolder;
 
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
@@ -41,9 +41,9 @@ public class SecurityWebSessionManager extends DefaultWebSessionManager {
                 sessionId = this.sessionKeyStore.getSessionIdByKey(sessionIdKey);
             }
         }
-        if (sessionId == null) {
-            sessionId = super.getSessionId(request, response);
-        }
+//        if (sessionId == null) {
+//            sessionId = super.getSessionId(request, response);
+//        }
         return sessionId;
     }
 }
