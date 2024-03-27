@@ -14,18 +14,17 @@ import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import java.util.UUID;
 
 @Slf4j
 public class DefaultShiroFilterExceptionHandler implements ShiroFilterExceptionHandler {
     @Override
     public void onException(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain chain,
                             Exception exception) throws ServletException {
-        String traceIdKye = "X-B3-TraceId";
+        String traceIdKye = "traceId";
         String traceId = MDC.get(traceIdKye);
         if (traceId == null) {
-            traceId = UUID.randomUUID().toString().replace("-", "").substring(4, 28);
-            MDC.put(traceIdKye, traceId);
+            traceIdKye = "X-B3-TraceId";
+            traceId = MDC.get(traceIdKye);
         }
         if (DefaultShiroFilterExceptionHandler.log.isErrorEnabled()) {
             DefaultShiroFilterExceptionHandler.log.error("异常信息", exception);
