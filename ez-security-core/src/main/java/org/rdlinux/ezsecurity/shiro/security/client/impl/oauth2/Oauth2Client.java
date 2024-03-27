@@ -11,6 +11,7 @@ import org.rdlinux.ezsecurity.shiro.security.client.impl.BaseClient;
 import org.rdlinux.ezsecurity.shiro.security.credentials.extractor.impl.ParamCredentialsExtractor;
 import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
 import org.rdlinux.ezsecurity.shiro.utils.ServletUtils;
+import org.rdlinux.luava.servlet.HttpServletUtils;
 
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
@@ -91,7 +92,7 @@ public class Oauth2Client extends BaseClient {
 
     @Override
     public String getSessionIdKey(ServletRequest request) {
-        return null;
+        return HttpServletUtils.getCookieValue((HttpServletRequest) request, AuthConstant.SESSION_ID_COOKIE_NAME);
     }
 
     @Override
