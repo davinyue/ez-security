@@ -257,6 +257,8 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         LoginFilter loginFilter = new LoginFilter();
         filters.put(LoginFilter.name, loginFilter);
         filters.put(AuthConstant.DEFAULT_AUTHC_FILTER_NAME, new CustomFormAuthenticationFilter());
+        filters.put(AuthConstant.DEFAULT_ROLE_FILTER_NAME, new CunstomRolesAuthorizationFilter());
+        filters.put(AuthConstant.DEFAULT_PERMISSION_FILTER_NAME, new CustomPermissionsAuthorizationFilter());
         Map<String, Filter> customFilters = this.getConfigurationAdvice().getFilters();
         if (customFilters != null && !customFilters.isEmpty()) {
             filters.putAll(customFilters);

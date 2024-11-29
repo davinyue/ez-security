@@ -30,6 +30,14 @@ public class AuthConstant {
      */
     public static final String DEFAULT_AUTHC_FILTER_NAME = "authc";
     /**
+     * 默认角色拦截器名称
+     */
+    public static final String DEFAULT_ROLE_FILTER_NAME = "roles";
+    /**
+     * 默认权限拦截器名称
+     */
+    public static final String DEFAULT_PERMISSION_FILTER_NAME = "perms";
+    /**
      * 默认跨域拦截器名称
      */
     public static final String DEFAULT_ORIGIN_FILTER_NAME = "origin";
