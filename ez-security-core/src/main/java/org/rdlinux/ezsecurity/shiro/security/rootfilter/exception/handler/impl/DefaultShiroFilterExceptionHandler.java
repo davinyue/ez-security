@@ -36,18 +36,13 @@ public class DefaultShiroFilterExceptionHandler implements ShiroFilterExceptionH
         if (message == null || message.isEmpty()) {
             message = "服务器发生错误," + exception.getClass().getSimpleName();
         }
-        if (HttpServletUtils.isAjax((HttpServletRequest) servletRequest)) {
-            int errorCode = 500;
-            if (exception instanceof ErrorCodeException) {
-                errorCode = ((ErrorCodeException) exception).getErrorCode();
-            }
-            Ret<Object> fail = Ret.fail(errorCode, message);
-            fail.setTraceId(traceId);
-            HttpServletUtils.responseJson((HttpServletRequest) servletRequest, (HttpServletResponse) servletResponse,
-                    EzSecurityContent.getResponseRetConvert().convert(fail,
-                            (HttpServletRequest) servletRequest));
-        } else {
-            throw new ServletException(exception.getMessage(), exception);
+        int errorCode = 500;
+        if (exception instanceof ErrorCodeException) {
+            errorCode = ((ErrorCodeException) exception).getErrorCode();
         }
+        Ret<Object> fail = Ret.fail(errorCode, message);
+        fail.setTraceId(traceId);
+        HttpServletUtils.responseJson((HttpServletRequest) servletRequest, (HttpServletResponse) servletResponse,
+                EzSecurityContent.getResponseRetConvert().convert(fail, (HttpServletRequest) servletRequest));
     }
 }
