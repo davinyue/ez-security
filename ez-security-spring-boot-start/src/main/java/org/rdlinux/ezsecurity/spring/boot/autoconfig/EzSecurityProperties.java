@@ -4,6 +4,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Getter
@@ -13,7 +14,7 @@ public class EzSecurityProperties {
     /**
      * url路径需要的过滤器
      */
-    private Map<String, String> filterChainDefinitions;
+    private LinkedHashMap<String, String> filterChainDefinitions;
     /**
      * 会话过期时间,单位秒
      */

@@ -28,6 +28,7 @@ import org.rdlinux.ezsecurity.shiro.spring.ShiroFilterFactoryBean;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.BeanFactoryAware;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -43,6 +44,7 @@ import javax.annotation.PostConstruct;
 import javax.servlet.Filter;
 import java.io.Serializable;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Configuration
@@ -72,6 +74,13 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         this.beanFactory = beanFactory;
         this.initRedisTemplate();
         this.initEzSecurityContent();
+        ObjectProvider<EzSecurityPropertiesCustomizer> customizerProvider = this.beanFactory
+                .getBeanProvider(EzSecurityPropertiesCustomizer.class);
+        List<EzSecurityPropertiesCustomizer> customizers = customizerProvider.orderedStream()
+                .collect(Collectors.toList());
+        for (EzSecurityPropertiesCustomizer customizer : customizers) {
+            customizer.customize(this.ezSecurityProperties);
+        }
     }
 
     /**
