@@ -56,7 +56,11 @@ public class EzSecurityProperties {
      */
     private int unAuthorizedCode = 1403;
     /**
-     * shiro根拦截器执行顺序
+     * shiro根拦截器执行顺序,
+     * TraceWebServletAutoConfiguration配置traceWebFilter时,
+     * 指定了该filter的默认顺序为TraceHttpAutoConfiguration.TRACING_FILTER_ORDER,
+     * 它的值为Integer.MIN_VALUE + 5， 此处配置为Integer.MIN_VALUE + 6是为了让链路追踪拦截器
+     * 在shiro拦截器的前面执行, 方便初始化链路追踪信息
      */
-    private int rootFilterOrder = Integer.MIN_VALUE;
+    private int rootFilterOrder = Integer.MIN_VALUE + 6;
 }
