@@ -257,7 +257,6 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         // 自定义shiro拦截器
         Map<String, Filter> filters = new HashMap<>();
         // 跨域处理拦截器
-        filters.put(AuthConstant.DEFAULT_ORIGIN_FILTER_NAME, new CorsFilter());
         filters.put(CorsFilter.name, new CorsFilter());
         filters.put(HeartbeatRequestFilter.name, new HeartbeatRequestFilter());
         filters.put(RedirectionFilter.name, new RedirectionFilter(this.ezSecurityProperties.getRedirections()));

@@ -38,10 +38,6 @@ public class AuthConstant {
      */
     public static final String DEFAULT_PERMISSION_FILTER_NAME = "perms";
     /**
-     * 默认跨域拦截器名称
-     */
-    public static final String DEFAULT_ORIGIN_FILTER_NAME = "origin";
-    /**
      * shiro session cookie name
      */
     public static final String SESSION_ID_COOKIE_NAME = "shrio-sesssion-id";
