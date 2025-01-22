@@ -9,5 +9,5 @@ import java.io.IOException;
 @FunctionalInterface
 public interface ShiroFilterExceptionHandler {
     void onException(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain chain,
-                     Exception exception) throws ServletException, IOException;
+                     Throwable exception) throws ServletException, IOException;
 }

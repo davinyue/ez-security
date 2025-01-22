@@ -30,7 +30,7 @@ public class EzSecurityContent {
     /**
      * 当前请求异常信息
      */
-    private final static ThreadLocal<Exception> exceptionThreadLocal = new ThreadLocal<>();
+    private final static ThreadLocal<Throwable> exceptionThreadLocal = new ThreadLocal<>();
     /**
      * 异常常量持有器
      */
@@ -92,7 +92,7 @@ public class EzSecurityContent {
      */
     public static boolean getInvokeLogin() {
         Boolean ret = invokeLogin.get();
-        return ret == null ? false : ret;
+        return ret != null && ret;
     }
 
     /**
@@ -126,14 +126,14 @@ public class EzSecurityContent {
     /**
      * 获取当前请求异常信息
      */
-    public static Exception getException() {
+    public static Throwable getException() {
         return exceptionThreadLocal.get();
     }
 
     /**
      * 设置当前请求异常信息
      */
-    public static void setException(Exception exception) {
+    public static void setException(Throwable exception) {
         exceptionThreadLocal.set(exception);
     }
 

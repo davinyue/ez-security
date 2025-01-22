@@ -19,7 +19,7 @@ import javax.servlet.http.HttpServletResponse;
 public class DefaultShiroFilterExceptionHandler implements ShiroFilterExceptionHandler {
     @Override
     public void onException(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain chain,
-                            Exception exception) throws ServletException {
+                            Throwable exception) throws ServletException {
         String traceIdKye = "traceId";
         String traceId = MDC.get(traceIdKye);
         if (traceId == null) {
@@ -30,7 +30,7 @@ public class DefaultShiroFilterExceptionHandler implements ShiroFilterExceptionH
             DefaultShiroFilterExceptionHandler.log.error("异常信息", exception);
         }
         while (exception.getCause() != null) {
-            exception = (Exception) exception.getCause();
+            exception = exception.getCause();
         }
         String message = exception.getMessage();
         if (message == null || message.isEmpty()) {

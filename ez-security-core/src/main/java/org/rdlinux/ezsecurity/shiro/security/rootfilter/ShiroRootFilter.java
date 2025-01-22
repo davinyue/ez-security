@@ -61,17 +61,18 @@ public class ShiroRootFilter extends AbstractShiroFilter {
                 }
                 return null;
             });
-        } catch (Exception ex) {
+        } catch (Throwable ex) {
+            Throwable e = ex;
             if (EzSecurityContent.getInvokeLogin()) {
                 EzSecurityContent.getCurrentClient().onUnauthorized(servletRequest, servletResponse);
             } else {
                 if (this.exceptionHandler != null) {
                     if (EzSecurityContent.getException() != null) {
-                        ex = EzSecurityContent.getException();
+                        e = EzSecurityContent.getException();
                     }
-                    this.exceptionHandler.onException(servletRequest, servletResponse, chain, ex);
+                    this.exceptionHandler.onException(servletRequest, servletResponse, chain, e);
                 } else {
-                    throw new ServletException(ex.getMessage(), ex);
+                    throw new ServletException(e.getMessage(), e);
                 }
             }
         } finally {

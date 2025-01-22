@@ -48,7 +48,7 @@ public class DefaultSecurityLogic implements SecurityLogic {
             } else {
                 currentClient.onAuthorized(request);
             }
-        } catch (Exception e) {
+        } catch (Throwable e) {
             currentClient.onAutoAuthorizedException(e, request, response);
             log.error("执行登录失败", e);
             EzSecurityContent.setException(e);

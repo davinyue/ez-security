@@ -21,14 +21,16 @@ public class CorsFilter extends PathMatchingFilter {
 
     @Override
     protected boolean onPreHandle(ServletRequest request, ServletResponse response, Object mappedValue) throws Exception {
-
         HttpServletRequest httpRequest = WebUtils.toHttp(request);
         HttpServletResponse httpResponse = WebUtils.toHttp(response);
-        String origin = httpRequest.getHeader("Origin");
-        // 如果是跨域请求，在响应中设置安全Headers
-        if (origin != null && !origin.isEmpty()) {
-            //允许跨域的主机地址
-            httpResponse.setHeader("Access-control-Allow-Origin", origin);
+        // 如果是跨域的预检查请求，不再执行其它拦截器，直接返回OK
+        if (httpRequest.getMethod().equalsIgnoreCase("OPTIONS")) {
+            String origin = httpRequest.getHeader("Origin");
+            // 如果是跨域请求，在响应中设置安全Headers
+            if (origin != null && !origin.isEmpty()) {
+                //允许跨域的主机地址
+                httpResponse.setHeader("Access-control-Allow-Origin", origin);
+            }
             //允许跨域的请求方法GET, POST, HEAD 等
             String allowMethod = httpRequest.getHeader("Access-Control-Request-Method");
             if (allowMethod == null || allowMethod.isEmpty()) {
@@ -49,13 +51,10 @@ public class CorsFilter extends PathMatchingFilter {
             //是否允许携带cookie
             httpResponse.setHeader("Access-Control-Allow-Credentials", "true");
             //重新预检验跨域的缓存时间,单位秒
-            httpResponse.setHeader("Access-Control-Max-Age", "3600");
-        }
-        // 如果是跨域的Options请求，不再执行其它拦截器，直接返回OK
-        if (httpRequest.getMethod().equalsIgnoreCase("OPTIONS")) {
+            httpResponse.setHeader("Access-Control-Max-Age", "600");
             httpResponse.setStatus(200);
             return false;
         }
-        return super.preHandle(request, response);
+        return true;
     }
 }

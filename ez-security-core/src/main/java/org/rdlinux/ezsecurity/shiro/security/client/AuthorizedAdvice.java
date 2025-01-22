@@ -37,7 +37,7 @@ public interface AuthorizedAdvice {
     /**
      * 当执行自动认证异常时,在此接口中可以清理无效cookie, 或者其它无效凭证, 不可直接返回数据和重定向
      */
-    default void onAutoAuthorizedException(Exception exception, ServletRequest request, ServletResponse response) {
+    default void onAutoAuthorizedException(Throwable exception, ServletRequest request, ServletResponse response) {
     }
 
     /**

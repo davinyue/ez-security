@@ -26,7 +26,7 @@ public class CookieClient extends BaseClient {
     }
 
     @Override
-    public void onAutoAuthorizedException(Exception exception, ServletRequest request, ServletResponse response) {
+    public void onAutoAuthorizedException(Throwable exception, ServletRequest request, ServletResponse response) {
         Cookie cookie = new Cookie(this.getCookieName(), null);
         //会话级cookie，关闭浏览器失效
         cookie.setMaxAge(-1);
