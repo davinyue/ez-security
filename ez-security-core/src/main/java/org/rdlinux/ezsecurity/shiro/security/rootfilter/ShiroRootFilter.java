@@ -44,11 +44,11 @@ public class ShiroRootFilter extends AbstractShiroFilter {
     @Override
     protected void doFilterInternal(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain chain)
             throws ServletException, IOException {
-        EzSecurityContent.setRequest((HttpServletRequest) servletRequest);
-        EzSecurityContent.setResponse((HttpServletResponse) servletResponse);
         try {
             ServletRequest request = this.prepareServletRequest(servletRequest, servletResponse, chain);
             ServletResponse response = this.prepareServletResponse(request, servletResponse, chain);
+            EzSecurityContent.setRequest((HttpServletRequest) request);
+            EzSecurityContent.setResponse((HttpServletResponse) response);
             Subject subject = this.createSubject(request, response);
             subject.execute((Callable<Void>) () -> {
                 boolean invokeFilter = true;
