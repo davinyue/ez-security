@@ -28,6 +28,10 @@ public class Oauth2Client extends BaseClient {
      * oauth2回调api
      */
     private String callbackApi;
+    /**
+     * 会话id cookie名称
+     */
+    public String sessionIdName = AuthConstant.SESSION_ID_COOKIE_NAME;
 
     public Oauth2Client() {
         this(null, "/callback");
@@ -92,7 +96,7 @@ public class Oauth2Client extends BaseClient {
 
     @Override
     public String getSessionIdKey(ServletRequest request) {
-        return HttpServletUtils.getCookieValue((HttpServletRequest) request, AuthConstant.SESSION_ID_COOKIE_NAME);
+        return HttpServletUtils.getCookieValue((HttpServletRequest) request, this.sessionIdName);
     }
 
     @Override

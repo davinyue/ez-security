@@ -41,9 +41,9 @@ public class SecurityWebSessionManager extends DefaultWebSessionManager {
                 sessionId = this.sessionKeyStore.getSessionIdByKey(sessionIdKey);
             }
         }
-//        if (sessionId == null) {
-//            sessionId = super.getSessionId(request, response);
-//        }
+        if (sessionId == null) {
+            sessionId = super.getSessionId(request, response);
+        }
         return sessionId;
     }
 }

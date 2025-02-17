@@ -108,6 +108,8 @@ public abstract class BaseClient implements AuthClient {
         String authUrl = this.getAuthUrl(request);
         if (authUrl != null && !authUrl.isEmpty()) {
             ServletUtils.redirect(authUrl, (HttpServletRequest) request, (HttpServletResponse) response);
+        } else {
+            this.onAjaxUnAuthorized(request, response);
         }
     }
 }

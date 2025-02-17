@@ -40,7 +40,7 @@ public class AuthConstant {
     /**
      * shiro session cookie name
      */
-    public static final String SESSION_ID_COOKIE_NAME = "shrio-sesssion-id";
+    public static final String SESSION_ID_COOKIE_NAME = "JSESSIONID";
     /**
      * 认证类型参数
      */

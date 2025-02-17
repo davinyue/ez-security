@@ -2,6 +2,7 @@ package org.rdlinux.ezsecurity.spring.boot.autoconfig;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.rdlinux.ezsecurity.constant.AuthConstant;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.util.LinkedHashMap;
@@ -63,4 +64,8 @@ public class EzSecurityProperties {
      * 在shiro拦截器的前面执行, 方便初始化链路追踪信息
      */
     private int rootFilterOrder = Integer.MIN_VALUE + 6;
+    /**
+     * 会话id cookie名称
+     */
+    public String sessionIdName = AuthConstant.SESSION_ID_COOKIE_NAME;
 }
