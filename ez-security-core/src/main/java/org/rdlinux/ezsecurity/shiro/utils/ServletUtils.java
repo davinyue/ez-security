@@ -13,6 +13,7 @@ public class ServletUtils {
      */
     public static void redirect(String redirectUrl, HttpServletRequest request, HttpServletResponse response) {
         Assert.notEmpty(redirectUrl, "RedirectUrl can not be null.");
+        PrintWriter out = null;
         try {
             if (redirectUrl.contains("#")) {
                 String xForwardedPrefix = request.getHeader("x-forwarded-prefix");
@@ -25,7 +26,7 @@ public class ServletUtils {
                 response.setHeader("Content-type", "text/html;charset=UTF-8");
                 response.setCharacterEncoding("UTF-8");
                 response.setContentType("text/html;charset=UTF-8");
-                PrintWriter out = response.getWriter();
+                out = response.getWriter();
                 out.println("<!DOCTYPE html>");
                 out.println("<html>");
                 out.println(" <head><meta http-equiv=Content-Type content=\"text/html; charset=utf-8\"><title>redirect</title></head>");
@@ -39,7 +40,11 @@ public class ServletUtils {
                 response.sendRedirect(redirectUrl);
             }
         } catch (Exception e) {
-            throw new RuntimeException(e.getMessage(), e);
+            throw new RuntimeException(e);
+        } finally {
+            if (out != null) {
+                out.close();
+            }
         }
     }
 
@@ -50,11 +55,9 @@ public class ServletUtils {
      * @param html     html页面
      */
     public static void responseHtml(HttpServletResponse response, String html) {
-        try {
-            PrintWriter out = response.getWriter();
+        try (PrintWriter out = response.getWriter()) {
             out.println(html);
             out.flush();
-            out.close();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

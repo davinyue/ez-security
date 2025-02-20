@@ -15,9 +15,9 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 public class ShiroRedisSessionDAO extends AbstractSessionDAO {
-    private static Logger logger = LoggerFactory.getLogger(ShiroRedisSessionDAO.class);
+    private static final Logger logger = LoggerFactory.getLogger(ShiroRedisSessionDAO.class);
     private String sessionKeyPrefix = "ez-security:session:";
-    private RedisTemplate<Serializable, Object> redisTemplate;
+    private final RedisTemplate<Serializable, Object> redisTemplate;
 
     public ShiroRedisSessionDAO(RedisTemplate<Serializable, Object> redisTemplate, String customSessionKeyPrefix) {
         this.redisTemplate = redisTemplate;

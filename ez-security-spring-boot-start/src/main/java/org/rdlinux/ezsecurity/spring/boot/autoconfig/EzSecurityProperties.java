@@ -5,7 +5,6 @@ import lombok.Setter;
 import org.rdlinux.ezsecurity.constant.AuthConstant;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Getter
@@ -13,9 +12,9 @@ import java.util.Map;
 @ConfigurationProperties(prefix = "ez-security")
 public class EzSecurityProperties {
     /**
-     * url路径需要的过滤器
+     * url路径需要的过滤器, 注意应该使用LinkedHashMap进行赋值来保证路径的匹配顺序, 当一个路径匹配到一个规则时, 后续的规则不再匹配
      */
-    private LinkedHashMap<String, String> filterChainDefinitions;
+    private Map<String, String> filterChainDefinitions;
     /**
      * 会话过期时间,单位秒
      */

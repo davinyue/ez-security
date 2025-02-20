@@ -23,12 +23,12 @@ public class ShiroRedisCache implements Cache<Serializable, Serializable> {
     /**
      * redis操作类
      */
-    private RedisTemplate<Serializable, Object> redisTemplate;
+    private final RedisTemplate<Serializable, Object> redisTemplate;
 
     /**
      * 缓存超时时间, 单位毫秒
      */
-    private long timeout;
+    private final long timeout;
 
     /**
      * @param redisTemplate redis缓存

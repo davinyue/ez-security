@@ -19,11 +19,11 @@ public class ShiroRedisCacheManager implements CacheManager {
     /**
      * 缓存超时时间, 单位毫秒
      */
-    private long cacheTimeout;
+    private final long cacheTimeout;
     /**
      * redis操作类
      */
-    private RedisTemplate<Serializable, Object> redisTemplate;
+    private final RedisTemplate<Serializable, Object> redisTemplate;
 
     public ShiroRedisCacheManager(RedisTemplate<Serializable, Object> redisTemplate) {
         this(redisTemplate, 0);

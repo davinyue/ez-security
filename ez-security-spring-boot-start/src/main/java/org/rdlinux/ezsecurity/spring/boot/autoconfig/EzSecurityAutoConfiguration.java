@@ -13,7 +13,6 @@ import org.apache.shiro.subject.SubjectContext;
 import org.apache.shiro.web.mgt.DefaultWebSecurityManager;
 import org.apache.shiro.web.mgt.DefaultWebSubjectFactory;
 import org.apache.shiro.web.servlet.Cookie;
-import org.apache.shiro.web.servlet.SimpleCookie;
 import org.rdlinux.ezsecurity.constant.AuthConstant;
 import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
 import org.rdlinux.ezsecurity.shiro.holder.ErrorConstantHolder;
@@ -184,12 +183,9 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
                     this.sessionKeyStore(), this.ezSecurityProperties.getCachePrefix()));
         }
         shiroSessionManage.setGlobalSessionTimeout(this.ezSecurityProperties.getSessionTimeout() * 1000);
-        SimpleCookie sessionIdCookie = new SimpleCookie();
+        Cookie sessionIdCookie = shiroSessionManage.getSessionIdCookie();
         sessionIdCookie.setName(this.ezSecurityProperties.getSessionIdName());
         sessionIdCookie.setPath("/");
-        sessionIdCookie.setHttpOnly(true);
-        sessionIdCookie.setSameSite(Cookie.SameSiteOptions.LAX);
-        shiroSessionManage.setSessionIdCookie(sessionIdCookie);
         // 是否启用会话调度
         shiroSessionManage.setSessionValidationSchedulerEnabled(this.ezSecurityProperties.getEnableSession());
         return shiroSessionManage;

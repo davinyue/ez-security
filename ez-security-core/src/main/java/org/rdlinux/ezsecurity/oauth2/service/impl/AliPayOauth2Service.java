@@ -21,7 +21,7 @@ import java.util.Map;
 
 public class AliPayOauth2Service extends DefaultOauth2Service {
     private static final String aliPayGateway = "https://openapi.alipay.com/gateway.do";
-    private AlipayClient alipayClient;
+    private final AlipayClient alipayClient;
 
     public AliPayOauth2Service(String clientId, String clientSecret, String aliPayPublicKey) {
         Assert.notNull(clientId, "clientId can not be null");
