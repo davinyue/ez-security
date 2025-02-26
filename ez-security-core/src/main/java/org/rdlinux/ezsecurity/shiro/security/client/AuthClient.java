@@ -1,5 +1,6 @@
 package org.rdlinux.ezsecurity.shiro.security.client;
 
+import org.apache.shiro.subject.Subject;
 import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
 
 import javax.servlet.ServletRequest;
@@ -79,4 +80,9 @@ public interface AuthClient extends SignInAdvice, SignOutAdvice, AuthorizedAdvic
     default int getOrder() {
         return 0;
     }
+
+    /**
+     * 判断当前subject是否允许访问
+     */
+    boolean isAccessAllowed(Subject subject);
 }

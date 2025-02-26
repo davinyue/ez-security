@@ -4,6 +4,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.apache.commons.codec.digest.DigestUtils;
+import org.apache.shiro.subject.Subject;
 import org.apache.shiro.util.Assert;
 import org.rdlinux.ezsecurity.constant.AuthConstant;
 import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
@@ -111,5 +112,10 @@ public abstract class BaseClient implements AuthClient {
         } else {
             this.onAjaxUnAuthorized(request, response);
         }
+    }
+
+    @Override
+    public boolean isAccessAllowed(Subject subject) {
+        return subject.isAuthenticated() && this.lazyAuth();
     }
 }

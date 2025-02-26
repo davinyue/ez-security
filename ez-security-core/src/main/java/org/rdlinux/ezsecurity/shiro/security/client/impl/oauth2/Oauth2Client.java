@@ -3,10 +3,12 @@ package org.rdlinux.ezsecurity.shiro.security.client.impl.oauth2;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.apache.shiro.subject.Subject;
 import org.apache.shiro.util.Assert;
 import org.rdlinux.ezsecurity.constant.AuthConstant;
 import org.rdlinux.ezsecurity.oauth2.constants.OAuthConstants;
 import org.rdlinux.ezsecurity.oauth2.service.Oauth2Service;
+import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
 import org.rdlinux.ezsecurity.shiro.security.client.impl.BaseClient;
 import org.rdlinux.ezsecurity.shiro.security.credentials.extractor.impl.ParamCredentialsExtractor;
 import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
@@ -23,25 +25,38 @@ import java.util.Map;
 @Getter
 @Setter
 public class Oauth2Client extends BaseClient {
+    /**
+     * 默认授权码名称
+     */
+    private static final String DEFAULT_AUTH_CODE_NAME = "code";
+    /**
+     * 默认回调地址
+     */
+    private static final String DEFAULT_CALLBACK_URL = "/callback";
     private Oauth2Service oauth2Service;
     /**
      * oauth2回调api
      */
     private String callbackApi;
     /**
+     * 授权码名称
+     */
+    private String authCodeName;
+    /**
      * 会话id cookie名称
      */
     public String sessionIdName = AuthConstant.SESSION_ID_COOKIE_NAME;
 
     public Oauth2Client() {
-        this(null, "/callback");
+        this(null, DEFAULT_CALLBACK_URL, DEFAULT_AUTH_CODE_NAME);
     }
 
-    public Oauth2Client(Oauth2Service oauth2Service, String callbackApi) {
-        this.setCredentialsExtractor(new ParamCredentialsExtractor("code"));
+    public Oauth2Client(Oauth2Service oauth2Service, String callbackApi, String authCodeName) {
+        this.setCredentialsExtractor(new ParamCredentialsExtractor(authCodeName));
         this.setLazyAuth(true);
         this.oauth2Service = oauth2Service;
         this.callbackApi = callbackApi;
+        this.authCodeName = authCodeName;
     }
 
     @Override
@@ -115,5 +130,14 @@ public class Oauth2Client extends BaseClient {
             ServletUtils.redirect(requestUrl, servletRequest, (HttpServletResponse) response);
         }
         return false;
+    }
+
+    @Override
+    public boolean isAccessAllowed(Subject subject) {
+        HttpServletRequest request = EzSecurityContent.getRequest();
+        if (request.getRequestURI().equals(this.callbackApi)) {
+            return false;
+        }
+        return super.isAccessAllowed(subject);
     }
 }

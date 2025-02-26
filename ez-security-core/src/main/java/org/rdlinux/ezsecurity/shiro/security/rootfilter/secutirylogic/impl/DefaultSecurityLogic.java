@@ -39,7 +39,7 @@ public class DefaultSecurityLogic implements SecurityLogic {
     public boolean logic(ServletRequest request, ServletResponse response, Subject subject) {
         AuthClient currentClient = this.clientHolder.find(request);
         EzSecurityContent.setCurrentClient(currentClient);
-        boolean access = this.isAccessAllowed(subject);
+        boolean access = currentClient.isAccessAllowed(subject);
         boolean ret = true;
         try {
             //执行自动登录
@@ -54,14 +54,6 @@ public class DefaultSecurityLogic implements SecurityLogic {
             EzSecurityContent.setException(e);
         }
         return ret;
-    }
-
-    /**
-     * 判断是否允许访问
-     */
-    protected boolean isAccessAllowed(Subject subject) {
-        AuthClient currentClient = EzSecurityContent.getCurrentClient();
-        return subject.isAuthenticated() && currentClient.lazyAuth();
     }
 
     /**
