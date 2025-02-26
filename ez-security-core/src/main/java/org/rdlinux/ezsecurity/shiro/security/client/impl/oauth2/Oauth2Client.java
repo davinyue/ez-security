@@ -136,6 +136,9 @@ public class Oauth2Client extends BaseClient {
     public boolean isAccessAllowed(Subject subject) {
         HttpServletRequest request = EzSecurityContent.getRequest();
         if (request.getRequestURI().equals(this.callbackApi)) {
+            if (subject.isAuthenticated()) {
+                subject.logout();
+            }
             return false;
         }
         return super.isAccessAllowed(subject);
