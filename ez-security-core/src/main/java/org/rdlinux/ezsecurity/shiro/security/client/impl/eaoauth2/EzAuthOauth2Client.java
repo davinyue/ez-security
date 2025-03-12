@@ -93,7 +93,7 @@ public class EzAuthOauth2Client extends Oauth2Client {
         Assert.notEmpty(this.feUrl, "feUrl can not be null");
         Assert.notEmpty(this.beUrl, "beUrl can not be null");
         if (this.isComputeRedirectUrl()) {
-            Assert.notEmpty(this.getCtx(), "ctx can not be null");
+            Assert.notNull(this.getCtx(), "ctx can not be null");
             Assert.notEmpty(this.getRedirectApi(), "redirectApi can not be null");
         } else {
             Assert.notEmpty(this.getRedirectUrl(), "redirectUrl can not be null");
