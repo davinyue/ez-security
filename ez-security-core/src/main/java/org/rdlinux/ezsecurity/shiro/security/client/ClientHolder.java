@@ -56,6 +56,9 @@ public class ClientHolder {
                 break;
             }
         }
+        if (this.defaultAuthClient.isSupportByToken(request)) {
+            ret = this.defaultAuthClient;
+        }
         if (ret == null) {
             for (AuthClient authClient : this.authClients) {
                 if (authClient.isSupportByToken(request)) {

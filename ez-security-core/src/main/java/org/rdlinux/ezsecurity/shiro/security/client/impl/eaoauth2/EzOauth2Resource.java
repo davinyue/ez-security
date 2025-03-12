@@ -26,4 +26,16 @@ public class EzOauth2Resource extends DefaultOauthResource {
      * 过期时间戳, 毫秒
      */
     private long userTokenExpiresIn;
+    /**
+     * 用户邮箱
+     */
+    private String email;
+    /**
+     * 用户电话
+     */
+    private String phone;
+    /**
+     * 用户账户
+     */
+    private String account;
 }

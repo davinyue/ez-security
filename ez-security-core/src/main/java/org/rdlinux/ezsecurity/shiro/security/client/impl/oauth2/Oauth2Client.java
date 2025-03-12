@@ -32,12 +32,16 @@ public class Oauth2Client extends BaseClient {
     /**
      * 默认回调地址
      */
-    private static final String DEFAULT_CALLBACK_URL = "/callback";
+    private static final String DEFAULT_REDIRECT_API = "/callback";
     private Oauth2Service oauth2Service;
     /**
      * oauth2回调api
      */
-    private String callbackApi;
+    private String redirectApi;
+    /**
+     * oauth2回调地址
+     */
+    private String redirectUrl;
     /**
      * 授权码名称
      */
@@ -46,16 +50,20 @@ public class Oauth2Client extends BaseClient {
      * 会话id cookie名称
      */
     public String sessionIdName = AuthConstant.SESSION_ID_COOKIE_NAME;
+    /**
+     * 授权域
+     */
+    private String scope;
 
     public Oauth2Client() {
-        this(null, DEFAULT_CALLBACK_URL, DEFAULT_AUTH_CODE_NAME);
+        this(null, DEFAULT_REDIRECT_API, DEFAULT_AUTH_CODE_NAME);
     }
 
-    public Oauth2Client(Oauth2Service oauth2Service, String callbackApi, String authCodeName) {
+    public Oauth2Client(Oauth2Service oauth2Service, String redirectApi, String authCodeName) {
         this.setCredentialsExtractor(new ParamCredentialsExtractor(authCodeName));
         this.setLazyAuth(true);
         this.oauth2Service = oauth2Service;
-        this.callbackApi = callbackApi;
+        this.redirectApi = redirectApi;
         this.authCodeName = authCodeName;
     }
 
@@ -135,7 +143,7 @@ public class Oauth2Client extends BaseClient {
     @Override
     public boolean isAccessAllowed(Subject subject) {
         HttpServletRequest request = EzSecurityContent.getRequest();
-        if (request.getRequestURI().equals(this.callbackApi)) {
+        if (request.getRequestURI().equals(this.redirectApi)) {
             if (subject.isAuthenticated()) {
                 subject.logout();
             }

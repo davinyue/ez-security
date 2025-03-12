@@ -5,7 +5,7 @@
     <parent>
         <artifactId>ez-security</artifactId>
         <groupId>org.rdlinux</groupId>
-        <version>0.2.5</version>
+        <version>0.2.6</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
@@ -107,7 +107,7 @@
         <dependency>
             <groupId>org.rdlinux</groupId>
             <artifactId>luava-servlet</artifactId>
-            <version>0.1.1.RELEASE</version>
+            <version>0.1.2.RELEASE</version>
         </dependency>
         <dependency>
             <groupId>com.alipay.sdk</groupId>
