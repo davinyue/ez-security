@@ -44,6 +44,7 @@ public class ShiroRootFilter extends AbstractShiroFilter {
     @Override
     protected void doFilterInternal(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain chain)
             throws ServletException, IOException {
+        long start = System.currentTimeMillis();
         try {
             ServletRequest request = this.prepareServletRequest(servletRequest, servletResponse, chain);
             ServletResponse response = this.prepareServletResponse(request, servletResponse, chain);
@@ -77,8 +78,8 @@ public class ShiroRootFilter extends AbstractShiroFilter {
             }
         } finally {
             EzSecurityContent.clean();
+            long end = System.currentTimeMillis();
+            log.info("请求接口:{},耗时:{}ms", ((HttpServletRequest) servletRequest).getRequestURI(), (end - start));
         }
     }
-
-
 }
