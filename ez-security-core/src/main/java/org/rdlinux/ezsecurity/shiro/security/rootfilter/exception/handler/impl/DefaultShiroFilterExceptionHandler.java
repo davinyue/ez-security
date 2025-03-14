@@ -30,7 +30,8 @@ public class DefaultShiroFilterExceptionHandler implements ShiroFilterExceptionH
         if (log.isErrorEnabled()) {
             HttpServletRequest request = EzSecurityContent.getRequest();
             Enumeration<String> headerNames = request.getHeaderNames();
-            log.error("请求:{}接口时出现异常,请求方式:{}", request.getRequestURI(), request.getMethod(), exception);
+            log.error("请求:{}接口时出现异常, 请求方式:{}, 异常信息{}", request.getRequestURI(), request.getMethod(),
+                    exception.getMessage(), exception);
             while (headerNames.hasMoreElements()) {
                 String headName = headerNames.nextElement();
                 String headValue = request.getHeader(headName);
