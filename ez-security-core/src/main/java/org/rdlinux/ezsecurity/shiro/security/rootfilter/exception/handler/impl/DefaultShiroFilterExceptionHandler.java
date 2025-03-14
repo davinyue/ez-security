@@ -26,8 +26,9 @@ public class DefaultShiroFilterExceptionHandler implements ShiroFilterExceptionH
             traceIdKye = "X-B3-TraceId";
             traceId = MDC.get(traceIdKye);
         }
-        if (DefaultShiroFilterExceptionHandler.log.isErrorEnabled()) {
-            DefaultShiroFilterExceptionHandler.log.error("异常信息", exception);
+        if (log.isErrorEnabled()) {
+            HttpServletRequest request = EzSecurityContent.getRequest();
+            log.error("请求:{}接口时出现异常,请求方式:{}", request.getRequestURI(), request.getMethod(), exception);
         }
         while (exception.getCause() != null) {
             exception = exception.getCause();
