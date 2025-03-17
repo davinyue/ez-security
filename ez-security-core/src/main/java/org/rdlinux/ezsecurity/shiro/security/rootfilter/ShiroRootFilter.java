@@ -20,13 +20,11 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.concurrent.Callable;
 
+@Setter
+@Getter
 @Slf4j
 public class ShiroRootFilter extends AbstractShiroFilter {
-    @Getter
-    @Setter
     private ShiroFilterExceptionHandler exceptionHandler;
-    @Getter
-    @Setter
     private SecurityLogic securityLogic;
 
     public ShiroRootFilter(WebSecurityManager webSecurityManager, FilterChainResolver resolver) {

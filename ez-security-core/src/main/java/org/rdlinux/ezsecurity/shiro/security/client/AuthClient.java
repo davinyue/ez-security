@@ -13,8 +13,9 @@ import java.util.Set;
  * 认证流程说明<br/>
  * 1. client初始化<br/>
  * 2. 通过isSupport来判断当前请求是否被支持<br/>
- * 3. 通过getSubjectProfile来解析用户的认证信息<br/>
- * 4. 如果3解析失败, 则获取登录地址返回给用户去登录, 登录成功后再执行1到3<br/>
+ * 3. 通过isAccessAllowed来判断是否允许当前请求访问, 如果不允许, 需要执行登录逻辑
+ * 4. 通过getSubjectProfile来解析用户的认证信息<br/>
+ * 5. 如果4解析失败, 则获取登录地址返回给用户去登录, 登录成功后再执行1到4<br/>
  * eg. oauth2登录时, 用户第一次请求时是获取不到用户信息的, 这个时候应该是返回登录地址给用户进行oauth2认证
  */
 public interface AuthClient extends SignInAdvice, SignOutAdvice, AuthorizedAdvice {
