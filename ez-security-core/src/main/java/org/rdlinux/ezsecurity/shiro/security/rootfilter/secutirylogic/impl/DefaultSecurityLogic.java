@@ -84,6 +84,9 @@ public class DefaultSecurityLogic implements SecurityLogic {
             SecurityToken token = new SecurityToken(subjectProfile);
             ret = currentClient.signInBefore(subjectProfile, request, response);
             if (ret) {
+                if (subject.isAuthenticated()) {
+                    subject.logout();
+                }
                 subject.login(token);
                 ret = currentClient.signInAfter(subjectProfile, request, response);
             }
