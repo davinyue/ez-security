@@ -43,17 +43,19 @@ public class ShiroRootFilter extends AbstractShiroFilter {
     protected void doFilterInternal(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain chain)
             throws ServletException, IOException {
         long start = System.currentTimeMillis();
+        Subject subject = null;
         try {
             ServletRequest request = this.prepareServletRequest(servletRequest, servletResponse, chain);
             ServletResponse response = this.prepareServletResponse(request, servletResponse, chain);
             EzSecurityContent.setRequest((HttpServletRequest) request);
             EzSecurityContent.setResponse((HttpServletResponse) response);
-            Subject subject = this.createSubject(request, response);
+            subject = this.createSubject(request, response);
+            Subject finalSubject = subject;
             subject.execute((Callable<Void>) () -> {
                 boolean invokeFilter = true;
                 ShiroRootFilter.this.updateSessionLastAccessTime(request, response);
                 if (this.securityLogic != null) {
-                    invokeFilter = this.securityLogic.logic(request, response, subject);
+                    invokeFilter = this.securityLogic.logic(request, response, finalSubject);
                 }
                 if (invokeFilter) {
                     ShiroRootFilter.this.executeChain(request, response, chain);
@@ -75,6 +77,12 @@ public class ShiroRootFilter extends AbstractShiroFilter {
                 }
             }
         } finally {
+            if (EzSecurityContent.getCurrentClient() != null && !EzSecurityContent.getCurrentClient().lazyAuth()) {
+                if (subject != null && subject.isAuthenticated()) {
+                    log.info("{}认证未开启惰性认证, 注销当前会话", EzSecurityContent.getCurrentClient().getAuthType());
+                    subject.logout();
+                }
+            }
             EzSecurityContent.clean();
             long end = System.currentTimeMillis();
             log.info("请求接口:{},耗时:{}ms", ((HttpServletRequest) servletRequest).getRequestURI(), (end - start));

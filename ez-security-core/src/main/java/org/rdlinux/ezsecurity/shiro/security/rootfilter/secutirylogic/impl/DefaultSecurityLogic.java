@@ -68,6 +68,7 @@ public class DefaultSecurityLogic implements SecurityLogic {
         }
         //当凭证解析失败, 并且没有开启惰性认证并且当前subject是登录的时候, 登出subject防止请求通过
         else if (!currentClient.lazyAuth() && subject.isAuthenticated()) {
+            log.info("认证凭证解析失败, {}认证未开启惰性认证且当前会话已登录, 执行退出登录", currentClient.getAuthType());
             subject.logout();
         }
         return true;
@@ -85,6 +86,7 @@ public class DefaultSecurityLogic implements SecurityLogic {
             ret = currentClient.signInBefore(subjectProfile, request, response);
             if (ret) {
                 if (subject.isAuthenticated()) {
+                    log.info("{}认证执行登录前会话已登录, 执行退出登录", currentClient.getAuthType());
                     subject.logout();
                 }
                 subject.login(token);
