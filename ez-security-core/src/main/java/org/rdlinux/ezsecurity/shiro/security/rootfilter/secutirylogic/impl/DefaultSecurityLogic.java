@@ -91,6 +91,7 @@ public class DefaultSecurityLogic implements SecurityLogic {
                     if (!authProfile.getAuthType().equals(subjectProfile.getAuthType()) ||
                             !authProfile.getId().equals(subjectProfile.getId())) {
                         //前置会话和当前会话不是同一个对象
+                        log.info("当前访问对象与已登录对象不是同一个对象, 执行退出登录");
                         subject.logout();
                     }
                 }
