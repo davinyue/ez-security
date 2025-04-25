@@ -1,13 +1,13 @@
 package org.rdlinux.ezsecurity.shiro.security.session;
 
-import org.rdlinux.ezsecurity.shiro.redis.session.ShiroRedisSessionDAO;
 import org.apache.shiro.session.Session;
+import org.rdlinux.ezsecurity.shiro.redis.session.ShiroRedisSessionDAO;
 import org.springframework.data.redis.core.RedisTemplate;
 
 import java.io.Serializable;
 
 public class SecurityShiroRedisSessionDAO extends ShiroRedisSessionDAO {
-    private SessionKeyStore sessionKeyStore;
+    private final SessionKeyStore sessionKeyStore;
 
     public SecurityShiroRedisSessionDAO(RedisTemplate<Serializable, Object> redisTemplate,
                                         SessionKeyStore sessionKeyStore, String customSessionKeyPrefix) {

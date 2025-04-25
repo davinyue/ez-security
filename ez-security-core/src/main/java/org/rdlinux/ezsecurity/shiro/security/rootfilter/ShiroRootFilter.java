@@ -77,12 +77,6 @@ public class ShiroRootFilter extends AbstractShiroFilter {
                 }
             }
         } finally {
-            if (EzSecurityContent.getCurrentClient() != null && !EzSecurityContent.getCurrentClient().lazyAuth()) {
-                if (subject != null && subject.isAuthenticated()) {
-                    log.info("{}认证未开启惰性认证, 注销当前会话", EzSecurityContent.getCurrentClient().getAuthType());
-                    subject.logout();
-                }
-            }
             EzSecurityContent.clean();
             long end = System.currentTimeMillis();
             log.info("请求接口:{},耗时:{}ms", ((HttpServletRequest) servletRequest).getRequestURI(), (end - start));

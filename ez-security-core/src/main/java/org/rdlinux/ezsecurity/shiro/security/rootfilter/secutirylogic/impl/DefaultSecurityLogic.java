@@ -12,6 +12,7 @@ import org.rdlinux.ezsecurity.shiro.security.client.ClientHolder;
 import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
 import org.rdlinux.ezsecurity.shiro.security.rootfilter.secutirylogic.SecurityLogic;
 import org.rdlinux.ezsecurity.shiro.security.session.SessionKeyStore;
+import org.rdlinux.ezsecurity.shiro.utils.SubjectUtils;
 
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
@@ -86,10 +87,16 @@ public class DefaultSecurityLogic implements SecurityLogic {
             ret = currentClient.signInBefore(subjectProfile, request, response);
             if (ret) {
                 if (subject.isAuthenticated()) {
-                    log.info("{}认证执行登录前会话已登录, 执行退出登录", currentClient.getAuthType());
-                    subject.logout();
+                    SubjectProfile authProfile = SubjectUtils.getSessionProfileWithAuth();
+                    if (!authProfile.getAuthType().equals(subjectProfile.getAuthType()) ||
+                            !authProfile.getId().equals(subjectProfile.getId())) {
+                        //前置会话和当前会话不是同一个对象
+                        subject.logout();
+                    }
                 }
-                subject.login(token);
+                if (!subject.isAuthenticated()) {
+                    subject.login(token);
+                }
                 ret = currentClient.signInAfter(subjectProfile, request, response);
             }
         }
