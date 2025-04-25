@@ -42,7 +42,10 @@ public class SecurityWebSessionManager extends DefaultWebSessionManager {
             }
         }
         if (sessionId == null) {
-            sessionId = super.getSessionId(request, response);
+            AuthClient client = this.clientHolder.find(request);
+            if (client.enableCookieSessionId()) {
+                sessionId = super.getSessionId(request, response);
+            }
         }
         return sessionId;
     }

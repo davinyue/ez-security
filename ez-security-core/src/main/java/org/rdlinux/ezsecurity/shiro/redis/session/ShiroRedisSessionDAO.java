@@ -3,15 +3,13 @@ package org.rdlinux.ezsecurity.shiro.redis.session;
 import org.apache.shiro.session.Session;
 import org.apache.shiro.session.UnknownSessionException;
 import org.apache.shiro.session.mgt.eis.AbstractSessionDAO;
-import org.rdlinux.ezsecurity.utils.RedisUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 
 import java.io.Serializable;
 import java.util.Collection;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.Collections;
 import java.util.concurrent.TimeUnit;
 
 public class ShiroRedisSessionDAO extends AbstractSessionDAO {
@@ -59,15 +57,7 @@ public class ShiroRedisSessionDAO extends AbstractSessionDAO {
 
     @Override
     public Collection<Session> getActiveSessions() {
-        Set<Session> sessions = new HashSet<>();
-        Set<Serializable> keys = RedisUtils.scan(this.redisTemplate, this.sessionKeyPrefix + "*");
-        if (keys.size() > 0) {
-            for (Serializable key : keys) {
-                Session s = (Session) this.redisTemplate.opsForValue().get(key);
-                sessions.add(s);
-            }
-        }
-        return sessions;
+        return Collections.emptyList();
     }
 
     @Override

@@ -3,6 +3,7 @@ package org.rdlinux.ezsecurity.shiro.security.client;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.shiro.util.Assert;
+import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
 
 import javax.servlet.ServletRequest;
 import java.util.ArrayList;
@@ -49,6 +50,10 @@ public class ClientHolder {
     }
 
     public AuthClient find(ServletRequest request) {
+        AuthClient thAuthClient = EzSecurityContent.getCurrentClient();
+        if (thAuthClient != null) {
+            return thAuthClient;
+        }
         AuthClient ret = null;
         for (AuthClient authClient : this.authClients) {
             if (authClient.isSupportByName(request)) {
@@ -70,6 +75,7 @@ public class ClientHolder {
         if (ret == null) {
             ret = this.defaultAuthClient;
         }
+        EzSecurityContent.setCurrentClient(ret);
         return ret;
     }
 }

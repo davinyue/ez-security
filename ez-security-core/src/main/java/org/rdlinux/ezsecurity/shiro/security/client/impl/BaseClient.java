@@ -118,4 +118,9 @@ public abstract class BaseClient implements AuthClient {
     public boolean isAccessAllowed(Subject subject) {
         return subject.isAuthenticated() && this.lazyAuth();
     }
+
+    @Override
+    public boolean enableCookieSessionId() {
+        return false;
+    }
 }

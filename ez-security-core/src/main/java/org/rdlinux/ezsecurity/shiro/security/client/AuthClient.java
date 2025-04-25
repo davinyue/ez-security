@@ -86,4 +86,9 @@ public interface AuthClient extends SignInAdvice, SignOutAdvice, AuthorizedAdvic
      * 判断当前subject是否允许访问
      */
     boolean isAccessAllowed(Subject subject);
+
+    /**
+     * 当找不到sessionId的时候, 是否启用从cookie中获取sessionId
+     */
+    boolean enableCookieSessionId();
 }

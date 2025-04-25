@@ -151,4 +151,9 @@ public class Oauth2Client extends BaseClient {
         }
         return super.isAccessAllowed(subject);
     }
+
+    @Override
+    public boolean enableCookieSessionId() {
+        return true;
+    }
 }

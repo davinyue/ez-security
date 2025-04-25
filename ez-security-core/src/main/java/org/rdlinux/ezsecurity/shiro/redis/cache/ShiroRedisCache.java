@@ -3,16 +3,20 @@ package org.rdlinux.ezsecurity.shiro.redis.cache;
 import org.apache.shiro.cache.Cache;
 import org.apache.shiro.cache.CacheException;
 import org.rdlinux.ezsecurity.utils.Assert;
-import org.rdlinux.ezsecurity.utils.RedisUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ScanOptions;
 
 import java.io.Serializable;
 import java.util.Collection;
-import java.util.HashSet;
+import java.util.Collections;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 public class ShiroRedisCache implements Cache<Serializable, Serializable> {
     private static final Logger logger = LoggerFactory.getLogger(ShiroRedisCache.class);
@@ -92,10 +96,10 @@ public class ShiroRedisCache implements Cache<Serializable, Serializable> {
     @Override
     public void clear() throws CacheException {
         try {
-            Set<Serializable> keys = RedisUtils.scan(this.redisTemplate, this.keyPrefix + "*");
-            if (!keys.isEmpty()) {
-                this.redisTemplate.delete(keys);
-            }
+            this.scan(this.keyPrefix + "*", (key) -> {
+                logger.info("clean session {}", key);
+                this.redisTemplate.delete(key);
+            });
         } catch (final Throwable t) {
             throw new CacheException(t);
         }
@@ -107,8 +111,9 @@ public class ShiroRedisCache implements Cache<Serializable, Serializable> {
     @Override
     public int size() {
         try {
-            Set<Serializable> keys = RedisUtils.scan(this.redisTemplate, this.keyPrefix + "*");
-            return keys.size();
+            AtomicInteger size = new AtomicInteger(0);
+            this.scan(this.keyPrefix + "*", (key) -> size.incrementAndGet());
+            return size.get();
         } catch (final Throwable t) {
             throw new CacheException(t);
         }
@@ -119,16 +124,7 @@ public class ShiroRedisCache implements Cache<Serializable, Serializable> {
      */
     @Override
     public Set<Serializable> keys() {
-        Set<Serializable> ret = new HashSet<>();
-        try {
-            Set<Serializable> allKeys = RedisUtils.scan(this.redisTemplate, this.keyPrefix + "*");
-            for (final Serializable key : allKeys) {
-                ret.add(key.toString().substring(this.keyPrefix.length()));
-            }
-            return ret;
-        } catch (final Throwable t) {
-            throw new CacheException(t);
-        }
+        return Collections.emptySet();
     }
 
     /**
@@ -136,19 +132,24 @@ public class ShiroRedisCache implements Cache<Serializable, Serializable> {
      */
     @Override
     public Collection<Serializable> values() {
-        try {
-            final Collection<Serializable> allvalues = new HashSet<>();
-            final Set<Serializable> keys = this.keys();
-            for (final Serializable key : keys) {
-                allvalues.add(this.get(key));
-            }
-            return allvalues;
-        } catch (final Throwable t) {
-            throw new CacheException(t);
-        }
+        return Collections.emptySet();
     }
 
     private String keyAddPrefix(final Serializable key) {
         return this.keyPrefix + key;
+    }
+
+    private void scan(String match, Consumer<String> call) {
+        this.redisTemplate.execute((RedisCallback<Void>) connection -> {
+            Cursor<byte[]> cursor = connection.scan(ScanOptions.scanOptions()
+                    .match(match).count(100).build());
+            while (cursor.hasNext()) {
+                String key = new String(cursor.next());
+                if (call != null) {
+                    call.accept(key);
+                }
+            }
+            return null;
+        });
     }
 }
