@@ -186,8 +186,16 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         Cookie sessionIdCookie = shiroSessionManage.getSessionIdCookie();
         sessionIdCookie.setName(this.ezSecurityProperties.getSessionIdName());
         sessionIdCookie.setPath("/");
-        // 是否启用会话调度
-        shiroSessionManage.setSessionValidationSchedulerEnabled(this.ezSecurityProperties.getEnableSession());
+        //启用session并且使用redis, redis有ttl
+        if (this.ezSecurityProperties.getEnableSession() && this.ezSecurityProperties.isEnableRedisCache()) {
+            // 关闭检查session是否过期
+            shiroSessionManage.setSessionValidationSchedulerEnabled(false);
+        }
+        //禁用session
+        else if (!this.ezSecurityProperties.getEnableSession()) {
+            // 关闭检查session是否过期
+            shiroSessionManage.setSessionValidationSchedulerEnabled(false);
+        }
         return shiroSessionManage;
     }
 
