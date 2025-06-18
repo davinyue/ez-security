@@ -1,9 +1,8 @@
 package org.rdlinux.ezsecurity.shiro.utils;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
 import org.apache.commons.codec.binary.Base64;
 import org.bouncycastle.util.encoders.UrlBase64;
+import org.rdlinux.ezsecurity.StringKeyPair;
 
 import javax.crypto.Cipher;
 import java.io.ByteArrayOutputStream;
@@ -34,7 +33,7 @@ public class RSAUtils {
             String publicKeyString = new String(Base64.encodeBase64(publicKey.getEncoded()));
             // 得到私钥字符串
             String privateKeyString = new String(Base64.encodeBase64((privateKey.getEncoded())));
-            return new StringKeyPair(privateKeyString, publicKeyString);
+            return new StringKeyPair().setPrivateKey(privateKeyString).setPublicKey(publicKeyString);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -174,12 +173,5 @@ public class RSAUtils {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
-    }
-
-    @Getter
-    @AllArgsConstructor
-    public static class StringKeyPair {
-        private String privateKey;
-        private String publicKey;
     }
 }

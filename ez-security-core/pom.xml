@@ -5,7 +5,7 @@
     <parent>
         <artifactId>ez-security</artifactId>
         <groupId>org.rdlinux</groupId>
-        <version>0.3.1</version>
+        <version>0.3.2</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
@@ -116,11 +116,11 @@
             <scope>provided</scope>
         </dependency>
         <!-- 加密库 -->
-        <!--        <dependency>-->
-        <!--            <groupId>org.bouncycastle</groupId>-->
-        <!--            <artifactId>bcprov-jdk15on</artifactId>-->
-        <!--            <version>1.70</version>-->
-        <!--        </dependency>-->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+            <version>1.81</version>
+        </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>

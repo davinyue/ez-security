@@ -12,8 +12,6 @@ import org.rdlinux.ezsecurity.shiro.utils.RSAUtils;
 import org.rdlinux.ezsecurity.utils.Assert;
 import org.rdlinux.luava.json.JacksonUtils;
 
-import java.net.URLDecoder;
-
 public class EncryptionJwtProfileCreator implements ProfileCreator {
     /**
      * 公钥
@@ -32,16 +30,6 @@ public class EncryptionJwtProfileCreator implements ProfileCreator {
     public EncryptionJwtProfileCreator(PublicKeyHolder publicKeyHolder) {
         Assert.notNull(publicKeyHolder, "publicKeyHolder can not be null");
         this.publicKeyHolder = publicKeyHolder;
-    }
-
-    public static String decodeToken(String token) {
-        try {
-            while (token.contains("%")) {
-                token = URLDecoder.decode(token, "UTF-8");
-            }
-        } catch (Exception ignored) {
-        }
-        return token;
     }
 
     private String getPublicKey() {
@@ -63,8 +51,17 @@ public class EncryptionJwtProfileCreator implements ProfileCreator {
             return null;
         }
         SubjectProfile profile;
-        String token = EncryptionJwtProfileCreator.decodeToken(credentials.get());
-        String[] jwt = token.split(EncryptionJwtTokenGenerator.SPLIT_STR);
+        String token = credentials.get();
+        String[] jwt = token.split(EncryptionJwtTokenGenerator.SPLIT_REGEX);
+        //org.bouncycastle.util.encoders.UrlBase64编码时, 会用'.'替换'=', 然而此处需要使用.来作为head和body的分隔符, 所以
+        //生成token时, 移除了'.', 解码时需要补全'.'
+        for (int i = 0; i < jwt.length; i++) {
+            StringBuilder segment = new StringBuilder(jwt[i]);
+            while (segment.length() % 4 != 0) {
+                segment.append('.');
+            }
+            jwt[i] = segment.toString();
+        }
         ErrorConstantHolder errorConstantHolder = EzSecurityContent.getErrorConstantHolder();
         // 无效格式
         if (jwt.length != 2) {
@@ -74,7 +71,7 @@ public class EncryptionJwtProfileCreator implements ProfileCreator {
         String payload;
         try {
             String key = RSAUtils.decryptByPublicKey(jwt[0], this.getPublicKey());
-            payload = AESUtils.decrypt(jwt[1], key);
+            payload = AESUtils.decrypt(jwt[1], key.getBytes());
         } catch (Exception e) {
             throw new ErrorCodeException(errorConstantHolder.getUnAuthenticated(),
                     errorConstantHolder.getErrorMsg(errorConstantHolder.getUnAuthenticated()));

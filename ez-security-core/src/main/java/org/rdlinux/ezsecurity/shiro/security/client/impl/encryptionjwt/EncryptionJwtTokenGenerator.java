@@ -16,7 +16,11 @@ public class EncryptionJwtTokenGenerator {
     /**
      * 分隔符
      */
-    public static final String SPLIT_STR = "@";
+    public static final String SPLIT_STR = ".";
+    /**
+     * 分隔符正则
+     */
+    public static final String SPLIT_REGEX = "\\.";
     /**
      * 过期key
      */
@@ -50,6 +54,7 @@ public class EncryptionJwtTokenGenerator {
     public String generate(long expiresIn, SubjectProfile profile) {
         String rand = UUID.randomUUID().toString().replace("-", "").substring(8, 24);
         String header = RSAUtils.encryptByPrivateKey(rand, this.privateKey);
+        header = header.replace(".", "");
         profile.getAttributes().put(EXPIRATION_KEY, System.currentTimeMillis() / 1000 + expiresIn);
         String payload;
         try {
@@ -57,7 +62,8 @@ public class EncryptionJwtTokenGenerator {
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
         }
-        payload = AESUtils.encrypt(payload, rand);
+        payload = AESUtils.encrypt(payload, rand.getBytes());
+        payload = payload.replace(".", "");
         return header + SPLIT_STR + payload;
     }
 }

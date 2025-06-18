@@ -11,12 +11,11 @@ public class AESUtils {
     /**
      * 构建加解密工具类
      */
-    private static Cipher buildCipher(String key, boolean encrypt) {
-        if (key == null || key.length() != 16) {
+    private static Cipher buildCipher(byte[] key, boolean encrypt) {
+        if (key == null || key.length != 16) {
             throw new IllegalArgumentException("key不满足条件");
         }
-        byte[] raw = key.getBytes();
-        SecretKeySpec skeySpec = new SecretKeySpec(raw, AESUtils.KEY_AES);
+        SecretKeySpec skeySpec = new SecretKeySpec(key, AESUtils.KEY_AES);
         Cipher cipher;
         try {
             cipher = Cipher.getInstance(AESUtils.KEY_AES);
@@ -37,7 +36,7 @@ public class AESUtils {
      * @param data 待加密数据
      * @param key  密钥
      */
-    public static String encrypt(String data, String key) {
+    public static String encrypt(String data, byte[] key) {
         Cipher cipher = AESUtils.buildCipher(key, true);
         byte[] encrypted;
         try {
@@ -54,7 +53,7 @@ public class AESUtils {
      * @param data 已加密数据
      * @param key  密钥
      */
-    public static String decrypt(String data, String key) {
+    public static String decrypt(String data, byte[] key) {
         Cipher cipher = AESUtils.buildCipher(key, false);
         byte[] encrypted1 = UrlBase64.decode(data.getBytes());
         byte[] original;
