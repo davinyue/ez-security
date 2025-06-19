@@ -10,7 +10,7 @@ import org.rdlinux.luava.json.JacksonUtils;
 public class TokenTest {
     @Test
     public void test() {
-        StringKeyPair stringKeyPair = RSAUtils.genStringKeyPair(512);
+        StringKeyPair stringKeyPair = RSAUtils.genStringKeyPair(4094);
         System.out.println("公钥:" + stringKeyPair.getPublicKey());
         System.out.println("私钥:" + stringKeyPair.getPrivateKey());
         EncryptionJwtTokenGenerator generator = new EncryptionJwtTokenGenerator(stringKeyPair.getPrivateKey());
@@ -35,7 +35,7 @@ public class TokenTest {
         SubjectProfile subjectProfile = new SubjectProfile("1234", "jwt");
         subjectProfile.getAttributes().put("name", "张三");
         String token = generator.generate(7000, subjectProfile);
-        System.out.println(token);
+        System.out.println("token:" + token);
         System.out.println("token长度:" + token.length());
         EncryptionJwtProfileCreator authenticator = new EncryptionJwtProfileCreator(stringKeyPair.getPublicKey());
         System.out.println(JacksonUtils.toJsonString(authenticator.validate(token)));

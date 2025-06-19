@@ -10,7 +10,10 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Arrays;
 
-public class X25519ECDHUtils {
+/**
+ * X25519密钥交换加解密工具
+ */
+public class X25519Utils {
     static {
         Security.addProvider(new BouncyCastleProvider());
     }
@@ -37,12 +40,15 @@ public class X25519ECDHUtils {
         }
     }
 
+    /**
+     * 获取共享密钥
+     */
     private static byte[] getSharedSecret(String publicKeyBase64, String privateKeyBase64) {
         try {
             // 1. 恢复私钥
-            byte[] privBytes = Base64.decode(publicKeyBase64);
+            byte[] privateByte = Base64.decode(publicKeyBase64);
             KeyFactory keyFactory = KeyFactory.getInstance("X25519", "BC");
-            PrivateKey privateKey = keyFactory.generatePrivate(new PKCS8EncodedKeySpec(privBytes));
+            PrivateKey privateKey = keyFactory.generatePrivate(new PKCS8EncodedKeySpec(privateByte));
 
             // 2. 恢复对方公钥
             byte[] pubBytes = Base64.decode(privateKeyBase64);

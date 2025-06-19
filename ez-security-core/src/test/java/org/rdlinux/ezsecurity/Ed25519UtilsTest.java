@@ -1,7 +1,11 @@
 package org.rdlinux.ezsecurity;
 
 import org.junit.jupiter.api.Test;
+import org.rdlinux.ezsecurity.shiro.security.client.impl.signaturejwt.SignatureJwtProfileCreator;
+import org.rdlinux.ezsecurity.shiro.security.client.impl.signaturejwt.SignatureJwtTokenGenerator;
+import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
 import org.rdlinux.ezsecurity.shiro.utils.Ed25519Utils;
+import org.rdlinux.luava.json.JacksonUtils;
 
 public class Ed25519UtilsTest {
     @Test
@@ -9,10 +13,13 @@ public class Ed25519UtilsTest {
         StringKeyPair stringKeyPair = Ed25519Utils.genStringKeyPair();
         System.out.println("公钥:" + stringKeyPair.getPublicKey());
         System.out.println("私钥:" + stringKeyPair.getPrivateKey());
-        String data = "hello word hello word hello word hello word hello word hello word hello word hello word ";
-        String signature = Ed25519Utils.signature(stringKeyPair.getPrivateKey(), data);
-        System.out.println("签名值:" + signature);
-        boolean b = Ed25519Utils.verifySignature(stringKeyPair.getPublicKey(), signature, data);
-        System.out.println("签名有效:" + b);
+        SignatureJwtTokenGenerator generator = new SignatureJwtTokenGenerator(stringKeyPair.getPrivateKey());
+        SubjectProfile subjectProfile = new SubjectProfile("1234", "signJwt");
+        subjectProfile.getAttributes().put("name", "张三");
+        String token = generator.generate(7000, subjectProfile);
+        System.out.println("token:" + token);
+        System.out.println("token长度:" + token.length());
+        SignatureJwtProfileCreator authenticator = new SignatureJwtProfileCreator(stringKeyPair.getPublicKey());
+        System.out.println(JacksonUtils.toJsonString(authenticator.validate(token)));
     }
 }

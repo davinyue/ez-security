@@ -2,7 +2,6 @@ package org.rdlinux.ezsecurity.shiro.utils;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.util.encoders.Base64;
-import org.bouncycastle.util.encoders.UrlBase64;
 import org.rdlinux.ezsecurity.StringKeyPair;
 import org.rdlinux.ezsecurity.utils.Assert;
 
@@ -63,7 +62,7 @@ public class Ed25519Utils {
             signer.initSign(privateKey);
             signer.update(data.getBytes(StandardCharsets.UTF_8));
             byte[] signature = signer.sign();
-            return new String(UrlBase64.encode(signature), StandardCharsets.UTF_8).replace(".", "");
+            return UrlBase64Utils.encode(signature);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -81,10 +80,6 @@ public class Ed25519Utils {
         Assert.notEmpty(publicKeyBase64, "publicKeyBase64 must not be null");
         Assert.notEmpty(signature, "signature must not be null");
         Assert.notEmpty(data, "data must not be null");
-        StringBuilder signatureBuilder = new StringBuilder(signature);
-        while (signatureBuilder.length() % 4 != 0) {
-            signatureBuilder.append('.');
-        }
         try {
             byte[] pubKeyBytes = Base64.decode(publicKeyBase64);
             //构造密钥规范
@@ -96,7 +91,7 @@ public class Ed25519Utils {
             Signature signer = Signature.getInstance(ALGORITHM, PROVIDER);
             signer.initVerify(publicKey);
             signer.update(data.getBytes(StandardCharsets.UTF_8));
-            return signer.verify(UrlBase64.decode(signatureBuilder.toString()));
+            return signer.verify(UrlBase64Utils.decode(signature));
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

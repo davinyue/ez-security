@@ -63,7 +63,6 @@ public class EncryptionJwtTokenGenerator {
             throw new RuntimeException(e);
         }
         payload = AESUtils.encrypt(payload, rand.getBytes());
-        payload = payload.replace(".", "");
         return header + SPLIT_STR + payload;
     }
 }

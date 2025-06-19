@@ -1,7 +1,6 @@
 package org.rdlinux.ezsecurity.shiro.utils;
 
 import org.apache.commons.codec.binary.Base64;
-import org.bouncycastle.util.encoders.UrlBase64;
 import org.rdlinux.ezsecurity.StringKeyPair;
 
 import javax.crypto.Cipher;
@@ -97,9 +96,9 @@ public class RSAUtils {
                     cipher.doFinal(bin, i * blockSize, inputLen, raw, i * outputSize);
                     i++;
                 }
-                return new String(UrlBase64.encode(raw));
+                return UrlBase64Utils.encode(raw);
             }
-            return new String(UrlBase64.encode(cipher.doFinal(bin)));
+            return UrlBase64Utils.encode(cipher.doFinal(bin));
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -134,7 +133,7 @@ public class RSAUtils {
      * @param privateKey 私钥
      */
     public static String decryptByPrivateKey(String str, String privateKey) throws Exception {
-        byte[] inputByte = UrlBase64.decode(str.getBytes(StandardCharsets.UTF_8));
+        byte[] inputByte = UrlBase64Utils.decode(str);
         //base64编码的私钥
         byte[] decoded = Base64.decodeBase64(privateKey);
         RSAPrivateKey priKey = (RSAPrivateKey) KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(decoded));
@@ -162,7 +161,7 @@ public class RSAUtils {
      */
     public static String decryptByPublicKey(String str, String publicKey) {
         try {
-            byte[] inputByte = UrlBase64.decode(str.getBytes(StandardCharsets.UTF_8));
+            byte[] inputByte = UrlBase64Utils.decode(str);
             //base64编码的公钥
             byte[] decoded = Base64.decodeBase64(publicKey);
             RSAPublicKey pubKey = (RSAPublicKey) KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(decoded));

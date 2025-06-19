@@ -53,15 +53,6 @@ public class EncryptionJwtProfileCreator implements ProfileCreator {
         SubjectProfile profile;
         String token = credentials.get();
         String[] jwt = token.split(EncryptionJwtTokenGenerator.SPLIT_REGEX);
-        //org.bouncycastle.util.encoders.UrlBase64编码时, 会用'.'替换'=', 然而此处需要使用.来作为head和body的分隔符, 所以
-        //生成token时, 移除了'.', 解码时需要补全'.'
-        for (int i = 0; i < jwt.length; i++) {
-            StringBuilder segment = new StringBuilder(jwt[i]);
-            while (segment.length() % 4 != 0) {
-                segment.append('.');
-            }
-            jwt[i] = segment.toString();
-        }
         ErrorConstantHolder errorConstantHolder = EzSecurityContent.getErrorConstantHolder();
         // 无效格式
         if (jwt.length != 2) {

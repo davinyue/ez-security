@@ -1,7 +1,5 @@
 package org.rdlinux.ezsecurity.shiro.utils;
 
-import org.bouncycastle.util.encoders.UrlBase64;
-
 import javax.crypto.Cipher;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -35,6 +33,7 @@ public class AESUtils {
      *
      * @param data 待加密数据
      * @param key  密钥
+     * @return 返回使用urlBase64编码的密文
      */
     public static String encrypt(String data, byte[] key) {
         Cipher cipher = AESUtils.buildCipher(key, true);
@@ -44,7 +43,7 @@ public class AESUtils {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
-        return new String(UrlBase64.encode(encrypted));
+        return UrlBase64Utils.encode(encrypted);
     }
 
     /**
@@ -55,7 +54,7 @@ public class AESUtils {
      */
     public static String decrypt(String data, byte[] key) {
         Cipher cipher = AESUtils.buildCipher(key, false);
-        byte[] encrypted1 = UrlBase64.decode(data.getBytes());
+        byte[] encrypted1 = UrlBase64Utils.decode(data);
         byte[] original;
         try {
             original = cipher.doFinal(encrypted1);
