@@ -1,8 +1,8 @@
 package org.rdlinux.ezsecurity;
 
 import org.junit.jupiter.api.Test;
-import org.rdlinux.ezsecurity.shiro.security.client.impl.signaturejwt.SignatureJwtProfileCreator;
-import org.rdlinux.ezsecurity.shiro.security.client.impl.signaturejwt.SignatureJwtTokenGenerator;
+import org.rdlinux.ezsecurity.shiro.security.client.impl.ezjwt.SignatureJwtProfileCreator;
+import org.rdlinux.ezsecurity.shiro.security.client.impl.ezjwt.SignatureJwtTokenGenerator;
 import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
 import org.rdlinux.ezsecurity.shiro.utils.Ed25519Utils;
 import org.rdlinux.luava.json.JacksonUtils;

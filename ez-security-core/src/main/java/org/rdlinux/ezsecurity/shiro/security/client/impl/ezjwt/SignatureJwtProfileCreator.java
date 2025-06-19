@@ -1,18 +1,17 @@
-package org.rdlinux.ezsecurity.shiro.security.client.impl.signaturejwt;
+package org.rdlinux.ezsecurity.shiro.security.client.impl.ezjwt;
 
 import org.rdlinux.ErrorCodeException;
 import org.rdlinux.ezsecurity.constant.AuthConstant;
 import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
 import org.rdlinux.ezsecurity.shiro.holder.ErrorConstantHolder;
 import org.rdlinux.ezsecurity.shiro.security.credentials.Credentials;
-import org.rdlinux.ezsecurity.shiro.security.profile.ProfileCreator;
 import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
 import org.rdlinux.ezsecurity.shiro.utils.Ed25519Utils;
 import org.rdlinux.ezsecurity.shiro.utils.UrlBase64Utils;
 import org.rdlinux.ezsecurity.utils.Assert;
 import org.rdlinux.luava.json.JacksonUtils;
 
-public class SignatureJwtProfileCreator implements ProfileCreator {
+public class SignatureJwtProfileCreator implements EzJwtProfileCreator {
     /**
      * 公钥
      */

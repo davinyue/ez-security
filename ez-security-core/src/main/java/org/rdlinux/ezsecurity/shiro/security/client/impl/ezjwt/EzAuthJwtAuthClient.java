@@ -1,18 +1,18 @@
-package org.rdlinux.ezsecurity.shiro.security.client.impl.signaturejwt;
+package org.rdlinux.ezsecurity.shiro.security.client.impl.ezjwt;
 
 import lombok.Getter;
 import lombok.Setter;
 import org.rdlinux.ezsecurity.shiro.security.client.impl.HeaderParamCookieClient;
-import org.rdlinux.ezsecurity.shiro.security.client.impl.eaoauth2.EzAuthOauth2Client;
+import org.rdlinux.ezsecurity.shiro.security.client.impl.ezoauth2.EzAuthOauth2Client;
 
 import javax.servlet.ServletRequest;
 
 /**
- * 签名jwt认证client
+ * 加密jwt认证client
  */
 @Getter
 @Setter
-public class EzAuthSignatureJwtAuthClient extends HeaderParamCookieClient {
+public class EzAuthJwtAuthClient extends HeaderParamCookieClient {
     private EzAuthOauth2Client ezAuthOauth2Client;
 
     /**
@@ -21,8 +21,8 @@ public class EzAuthSignatureJwtAuthClient extends HeaderParamCookieClient {
      * @param profileCreator     请求方属性解析
      * @param ezAuthOauth2Client oauth2认证client
      */
-    public EzAuthSignatureJwtAuthClient(String name, String paramName, SignatureJwtProfileCreator profileCreator,
-                                        EzAuthOauth2Client ezAuthOauth2Client) {
+    public EzAuthJwtAuthClient(String name, String paramName, EzJwtProfileCreator profileCreator,
+                               EzAuthOauth2Client ezAuthOauth2Client) {
         super(name, paramName, paramName, paramName, profileCreator);
         this.ezAuthOauth2Client = ezAuthOauth2Client;
     }
@@ -32,7 +32,7 @@ public class EzAuthSignatureJwtAuthClient extends HeaderParamCookieClient {
      * @param paramName      认证凭证参数
      * @param profileCreator 请求方属性解析
      */
-    public EzAuthSignatureJwtAuthClient(String name, String paramName, SignatureJwtProfileCreator profileCreator) {
+    public EzAuthJwtAuthClient(String name, String paramName, EzJwtProfileCreator profileCreator) {
         super(name, paramName, paramName, paramName, profileCreator);
     }
 

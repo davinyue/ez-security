@@ -1,4 +1,4 @@
-package org.rdlinux.ezsecurity.shiro.security.client.impl.signaturejwt;
+package org.rdlinux.ezsecurity.shiro.security.client.impl.ezjwt;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -6,11 +6,14 @@ import com.fasterxml.jackson.annotation.PropertyAccessor;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.rdlinux.ezsecurity.shiro.security.client.TokenGenerator;
 import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
-import org.rdlinux.ezsecurity.shiro.utils.Ed25519Utils;
-import org.rdlinux.ezsecurity.shiro.utils.UrlBase64Utils;
+import org.rdlinux.ezsecurity.shiro.utils.AESUtils;
+import org.rdlinux.ezsecurity.shiro.utils.RSAUtils;
 
-public class SignatureJwtTokenGenerator {
+import java.util.UUID;
+
+public class EncryptionJwtTokenGenerator implements TokenGenerator {
     /**
      * 分隔符
      */
@@ -32,7 +35,7 @@ public class SignatureJwtTokenGenerator {
      */
     private final String privateKey;
 
-    public SignatureJwtTokenGenerator(String privateKey) {
+    public EncryptionJwtTokenGenerator(String privateKey) {
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.setVisibility(PropertyAccessor.SETTER, JsonAutoDetect.Visibility.NONE);
         objectMapper.setVisibility(PropertyAccessor.GETTER, JsonAutoDetect.Visibility.NONE);
@@ -49,7 +52,11 @@ public class SignatureJwtTokenGenerator {
      * @param expiresIn 有效期, 单位秒
      * @param profile   配置
      */
+    @Override
     public String generate(long expiresIn, SubjectProfile profile) {
+        String rand = UUID.randomUUID().toString().replace("-", "").substring(8, 24);
+        String header = RSAUtils.encryptByPrivateKey(rand, this.privateKey);
+        header = header.replace(".", "");
         profile.getAttributes().put(EXPIRATION_KEY, System.currentTimeMillis() / 1000 + expiresIn);
         String payload;
         try {
@@ -57,7 +64,7 @@ public class SignatureJwtTokenGenerator {
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
         }
-        payload = UrlBase64Utils.encode(payload);
-        return payload + SPLIT_STR + Ed25519Utils.signature(this.privateKey, payload);
+        payload = AESUtils.encrypt(payload, rand.getBytes());
+        return header + SPLIT_STR + payload;
     }
 }

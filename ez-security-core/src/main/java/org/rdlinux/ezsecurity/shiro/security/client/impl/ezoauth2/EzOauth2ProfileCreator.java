@@ -1,4 +1,4 @@
-package org.rdlinux.ezsecurity.shiro.security.client.impl.eaoauth2;
+package org.rdlinux.ezsecurity.shiro.security.client.impl.ezoauth2;
 
 
 import lombok.Getter;
