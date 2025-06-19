@@ -8,7 +8,7 @@ public class AuthConstant {
     /**
      * 默认用户认证类型
      */
-    public static final String USER_AUTH_TYPE = "EC_JWT_USER";
+    public static final String USER_AUTH_TYPE = "EZ_JWT_USER";
     /**
      * 默认用户oauth2认证类型
      */
@@ -20,7 +20,7 @@ public class AuthConstant {
     /**
      * 应用程序默认认证类型
      */
-    public static final String APPLICATION_AUTH_TYPE = "EC_JWT_APPLICATION";
+    public static final String APPLICATION_AUTH_TYPE = "EZ_JWT_APPLICATION";
     /**
      * 默认应用程序认证参数
      */
