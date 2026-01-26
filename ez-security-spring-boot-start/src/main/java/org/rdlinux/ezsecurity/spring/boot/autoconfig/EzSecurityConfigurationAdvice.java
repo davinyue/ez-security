@@ -2,6 +2,7 @@ package org.rdlinux.ezsecurity.spring.boot.autoconfig;
 
 import org.rdlinux.ezsecurity.ResponseRetConvert;
 import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
+import org.rdlinux.ezsecurity.shiro.security.filter.urlp.PathPermissionProvider;
 import org.rdlinux.ezsecurity.shiro.security.rootfilter.exception.handler.ShiroFilterExceptionHandler;
 import org.rdlinux.ezsecurity.shiro.security.rootfilter.exception.handler.impl.DefaultShiroFilterExceptionHandler;
 
@@ -54,5 +55,12 @@ public interface EzSecurityConfigurationAdvice {
     default ResponseRetConvert getResponseRetConvert() {
         return new ResponseRetConvert() {
         };
+    }
+
+    /**
+     * 获取路径权限提供者接口实现类
+     */
+    default PathPermissionProvider getPathPermissionProvider() {
+        return null;
     }
 }

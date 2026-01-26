@@ -20,6 +20,8 @@ import org.rdlinux.ezsecurity.shiro.redis.cache.ShiroRedisCacheManager;
 import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
 import org.rdlinux.ezsecurity.shiro.security.client.ClientHolder;
 import org.rdlinux.ezsecurity.shiro.security.filter.*;
+import org.rdlinux.ezsecurity.shiro.security.filter.urlp.PathPermissionProvider;
+import org.rdlinux.ezsecurity.shiro.security.filter.urlp.UrlPermissionFilter;
 import org.rdlinux.ezsecurity.shiro.security.interceptor.CustomAuthorizationAttributeSourceAdvisor;
 import org.rdlinux.ezsecurity.shiro.security.realm.SecurityRealm;
 import org.rdlinux.ezsecurity.shiro.security.rootfilter.secutirylogic.impl.DefaultSecurityLogic;
@@ -274,16 +276,18 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         filters.put(AuthConstant.DEFAULT_AUTHC_FILTER_NAME, new CustomFormAuthenticationFilter());
         filters.put(AuthConstant.DEFAULT_ROLE_FILTER_NAME, new CunstomRolesAuthorizationFilter());
         filters.put(AuthConstant.DEFAULT_PERMISSION_FILTER_NAME, new CustomPermissionsAuthorizationFilter());
+        if (this.ezSecurityProperties.isEnableUrlPermissionFilter()) {
+            PathPermissionProvider pathPermissionProvider = this.getConfigurationAdvice().getPathPermissionProvider();
+            filters.put(UrlPermissionFilter.NAME, new UrlPermissionFilter(pathPermissionProvider));
+        }
         Map<String, Filter> customFilters = this.getConfigurationAdvice().getFilters();
         if (customFilters != null && !customFilters.isEmpty()) {
             filters.putAll(customFilters);
         }
         shiroFilterFactoryBean.setFilters(filters);
-        if (EzSecurityAutoConfiguration.log.isDebugEnabled()) {
-            EzSecurityAutoConfiguration.log.debug(String.format("配置拦截器的url:%s",
-                    this.ezSecurityProperties.getFilterChainDefinitions()));
-        }
-        shiroFilterFactoryBean.setFilterChainDefinitionMap(this.ezSecurityProperties.getFilterChainDefinitions());
+        log.debug(String.format("配置拦截器的url:%s", this.ezSecurityProperties.getFilterChainDefinitions()));
+        shiroFilterFactoryBean.setFilterChainDefinitionMap(this.initFilterChainDefinitions(
+                this.ezSecurityProperties.getFilterChainDefinitions()));
         shiroFilterFactoryBean.setExceptionHandler(this.getConfigurationAdvice().getShiroFilterExceptionHandler());
         FilterRegistrationBean filterRegistrationBean = new FilterRegistrationBean();
         filterRegistrationBean.setFilter(Objects.requireNonNull(shiroFilterFactoryBean.getObject()));
@@ -292,5 +296,29 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         filterRegistrationBean.setOrder(this.ezSecurityProperties.getRootFilterOrder());
         filterRegistrationBean.setEnabled(true);
         return filterRegistrationBean;
+    }
+
+    /**
+     * 初始化拦截器链定义
+     */
+    private Map<String, String> initFilterChainDefinitions(Map<String, String> filterChainDefinitions) {
+        if (!this.ezSecurityProperties.isEnableUrlPermissionFilter()) {
+            return filterChainDefinitions;
+        }
+        if (filterChainDefinitions == null) {
+            filterChainDefinitions = new HashMap<>();
+        }
+
+        if (filterChainDefinitions.isEmpty()) {
+            filterChainDefinitions.put("/**", UrlPermissionFilter.NAME);
+        } else {
+            filterChainDefinitions.replaceAll((path, filterValue) -> {
+                if (filterValue.contains("anon")) {
+                    return filterValue;
+                }
+                return filterValue + "," + UrlPermissionFilter.NAME;
+            });
+        }
+        return filterChainDefinitions;
     }
 }

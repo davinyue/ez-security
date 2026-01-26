@@ -67,4 +67,8 @@ public class EzSecurityProperties {
      * 会话id cookie名称
      */
     public String sessionIdName = AuthConstant.SESSION_ID_COOKIE_NAME;
+    /**
+     * 启用url权限拦截器
+     */
+    private boolean enableUrlPermissionFilter = true;
 }
