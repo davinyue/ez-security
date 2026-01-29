@@ -131,10 +131,18 @@ public class Oauth2Client extends BaseClient {
     public boolean signInAfter(SubjectProfile profile, ServletRequest request, ServletResponse response) {
         HttpServletRequest servletRequest = (HttpServletRequest) request;
         String requestUrl = servletRequest.getParameter(AuthConstant.REQUEST_URL_PARAM);
-        if (requestUrl == null || requestUrl.isEmpty()) {
+        if (requestUrl == null) {
+            requestUrl = "";
+        }
+        String reqUrlLc = requestUrl.toLowerCase();
+        if (reqUrlLc.contains("login") || reqUrlLc.contains("signin") || reqUrlLc.contains("signout")
+                || reqUrlLc.contains("signup") || reqUrlLc.contains("logout")) {
             requestUrl = this.getHomePage();
         }
-        if (requestUrl != null && !requestUrl.isEmpty()) {
+        if (requestUrl.isEmpty()) {
+            requestUrl = this.getHomePage();
+        }
+        if (!requestUrl.isEmpty()) {
             ServletUtils.redirect(requestUrl, servletRequest, (HttpServletResponse) response);
         }
         return false;
