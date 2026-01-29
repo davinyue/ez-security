@@ -2,6 +2,8 @@ package org.rdlinux.ezsecurity.shiro.security.filter;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.apache.shiro.SecurityUtils;
+import org.apache.shiro.subject.Subject;
 import org.apache.shiro.web.servlet.AdviceFilter;
 
 import javax.servlet.ServletRequest;
@@ -18,7 +20,11 @@ public class LogoutFilter extends AdviceFilter {
 
 
     @Override
-    protected boolean preHandle(ServletRequest request, ServletResponse response) throws Exception {
+    protected boolean preHandle(ServletRequest request, ServletResponse response) {
+        Subject subject = SecurityUtils.getSubject();
+        if (subject.isAuthenticated()) {
+            subject.logout();
+        }
         return false;
     }
 }
