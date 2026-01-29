@@ -40,16 +40,31 @@ public class UrlPermissionFilter extends AdviceFilter {
     /**
      * 当前路由版本号
      */
-    private String currentVersion = UUID.randomUUID().toString();
+    private volatile String currentVersion = UUID.randomUUID().toString();
 
     private Timer timer;
 
+    private volatile boolean initialized = false;
+
     public UrlPermissionFilter(PathPermissionProvider pathPermissionProvider) {
         this.pathPermissionProvider = pathPermissionProvider;
-        this.init();
+        this.initAsync();
     }
 
-    public void init() {
+    private void initAsync() {
+        new Thread(() -> {
+            try {
+                this.init();
+            } catch (Exception e) {
+                log.error("Async initialization failed, will retry on first request", e);
+            }
+        }).start();
+    }
+
+    public synchronized void init() {
+        if (this.initialized) {
+            return;
+        }
         // 立即执行一次
         this.refreshDefs();
         // 启动定时任务，每1分钟刷新一次配置
@@ -60,6 +75,7 @@ public class UrlPermissionFilter extends AdviceFilter {
                 UrlPermissionFilter.this.refreshDefs();
             }
         }, 60000, 60000);
+        this.initialized = true;
     }
 
     @Override
@@ -70,7 +86,6 @@ public class UrlPermissionFilter extends AdviceFilter {
         }
     }
 
-
     /**
      * 刷新权限定义缓存
      */
@@ -78,7 +93,8 @@ public class UrlPermissionFilter extends AdviceFilter {
         try {
             PathPermissionInfo pathInfo = this.pathPermissionProvider.getPathInfo();
             // 版本一致，跳过更新
-            if (pathInfo.getVersion() != null && pathInfo.getVersion().equals(this.currentVersion)) {
+            if (pathInfo.getVersion() != null && pathInfo.getVersion().equals(this.currentVersion) &&
+                    this.nginxPathMatcher != null) {
                 return;
             }
 
@@ -105,6 +121,15 @@ public class UrlPermissionFilter extends AdviceFilter {
 
     @Override
     protected boolean preHandle(ServletRequest request, ServletResponse response) {
+        if (!this.initialized) {
+            synchronized (this) {
+                if (!this.initialized) {
+                    this.init();
+                    this.initialized = true;
+                }
+            }
+        }
+
         if (!(request instanceof HttpServletRequest)) {
             return true;
         }

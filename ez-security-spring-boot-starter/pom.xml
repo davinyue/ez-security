@@ -5,7 +5,7 @@
     <parent>
         <artifactId>ez-security</artifactId>
         <groupId>org.rdlinux</groupId>
-        <version>0.3.3</version>
+        <version>0.3.4</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
@@ -29,21 +29,10 @@
         <url>https://github.com/davinyue/ez-security</url>
     </scm>
 
-    <distributionManagement>
-        <repository>
-            <id>ossrh</id>
-            <url>https://s01.oss.sonatype.org/service/local/staging/deploy/maven2/</url>
-        </repository>
-        <snapshotRepository>
-            <id>ossrh</id>
-            <url>https://s01.oss.sonatype.org/content/repositories/snapshots</url>
-        </snapshotRepository>
-    </distributionManagement>
-
-    <artifactId>ez-security-spring-boot-start</artifactId>
+    <artifactId>ez-security-spring-boot-starter</artifactId>
     <packaging>jar</packaging>
-    <name>ez-security-spring-boot-start</name>
-    <description>ez-security-spring-boot-start</description>
+    <name>ez-security-spring-boot-starter</name>
+    <description>ez-security-spring-boot-starter</description>
     <url>https://github.com/davinyue/ez-security</url>
 
     <properties>
@@ -125,12 +114,10 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-javadoc-plugin</artifactId>
-                <!-- <version>3.0.1</version> -->
-                <version>2.9</version>
+                <version>3.12.0</version>
                 <configuration>
-                    <aggregate>true</aggregate>
-                    <defaultAuthor>DavinYue</defaultAuthor>
-                    <defaultVersion>0.0.1.RELEASE</defaultVersion>
+                    <doclint>none</doclint>
+                    <failOnError>false</failOnError>
                 </configuration>
                 <executions>
                     <execution>
@@ -138,9 +125,6 @@
                         <goals>
                             <goal>jar</goal>
                         </goals>
-                        <configuration>
-                            <additionalparam>-Xdoclint:none</additionalparam>
-                        </configuration>
                     </execution>
                 </executions>
             </plugin>

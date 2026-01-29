@@ -70,5 +70,5 @@ public class EzSecurityProperties {
     /**
      * 启用url权限拦截器
      */
-    private boolean enableUrlPermissionFilter = true;
+    private boolean enableUrlPermissionFilter = false;
 }
