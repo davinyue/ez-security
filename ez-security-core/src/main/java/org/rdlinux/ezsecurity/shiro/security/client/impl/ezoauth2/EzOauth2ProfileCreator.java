@@ -32,12 +32,7 @@ public class EzOauth2ProfileCreator implements ProfileCreator {
         if (!subject.isAuthenticated()) {
             // 如果有回调凭证码
             if (credentials != null && credentials.getCredentialsValue() != null) {
-                OAuth2AccessToken accessToken;
-                try {
-                    accessToken = this.oauth2Service.getAccessToken(credentials.get());
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
+                OAuth2AccessToken accessToken = this.oauth2Service.getAccessToken(credentials.get());
                 subjectProfile = new SubjectProfile();
                 EzOauth2Resource oauthResource = (EzOauth2Resource) this.oauth2Service.getOauthResource(accessToken);
                 subjectProfile.getAttributes().putAll(oauthResource.getAttributes());

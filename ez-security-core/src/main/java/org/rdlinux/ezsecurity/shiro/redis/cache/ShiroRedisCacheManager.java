@@ -40,7 +40,7 @@ public class ShiroRedisCacheManager implements CacheManager {
     @SuppressWarnings("unchecked")
     @Override
     public Cache<Serializable, Serializable> getCache(String name) throws CacheException {
-        ShiroRedisCacheManager.logger.debug("获取名称为: " + name + " 的RedisCache实例");
+        ShiroRedisCacheManager.logger.debug("获取名称为: {} 的RedisCache实例", name);
         Cache<Serializable, Serializable> c = this.caches.get(name);
         if (c == null) {
             c = new ShiroRedisCache(this.redisTemplate, name, this.cacheTimeout);

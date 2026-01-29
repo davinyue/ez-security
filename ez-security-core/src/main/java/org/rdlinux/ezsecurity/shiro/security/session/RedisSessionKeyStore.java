@@ -9,7 +9,7 @@ import java.util.concurrent.TimeUnit;
 public class RedisSessionKeyStore implements SessionKeyStore {
     private static final String keyMapSessionIdPrefix = "ez-security:keyMapSessionId:";
     private static final String sessionIdMapKeyPrefix = "ez-security:sessionIdMapKey:";
-    private RedisTemplate<Serializable, Object> redisTemplate;
+    private final RedisTemplate<Serializable, Object> redisTemplate;
 
     public RedisSessionKeyStore(RedisTemplate<Serializable, Object> redisTemplate) {
         this.redisTemplate = redisTemplate;
