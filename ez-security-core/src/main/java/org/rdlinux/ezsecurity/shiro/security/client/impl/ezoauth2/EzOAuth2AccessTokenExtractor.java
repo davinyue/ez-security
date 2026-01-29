@@ -1,10 +1,10 @@
 package org.rdlinux.ezsecurity.shiro.security.client.impl.ezoauth2;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import org.rdlinux.ErrorCodeException;
 import org.rdlinux.Ret;
 import org.rdlinux.ezsecurity.oauth2.accesstoken.OAuth2AccessToken;
 import org.rdlinux.ezsecurity.oauth2.accesstoken.extractor.impl.DefaultOAuth2AccessTokenExtractor;
-import org.rdlinux.ezsecurity.oauth2.exception.OAuthException;
 import org.rdlinux.luava.json.JacksonUtils;
 
 public class EzOAuth2AccessTokenExtractor extends DefaultOAuth2AccessTokenExtractor {
@@ -14,8 +14,7 @@ public class EzOAuth2AccessTokenExtractor extends DefaultOAuth2AccessTokenExtrac
                 new TypeReference<Ret<OAuth2AccessToken>>() {
                 });
         if (ret.getCode() != 0) {
-            throw new OAuthException("Response body is incorrect. Can't extract a 'access_token' from this: '"
-                    + body + "'");
+            throw new ErrorCodeException(ret.getCode(), ret.getMsg());
         }
         return ret.getData();
     }
