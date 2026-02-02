@@ -276,6 +276,7 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         filters.put(AuthConstant.DEFAULT_AUTHC_FILTER_NAME, new CustomFormAuthenticationFilter());
         filters.put(AuthConstant.DEFAULT_ROLE_FILTER_NAME, new CunstomRolesAuthorizationFilter());
         filters.put(AuthConstant.DEFAULT_PERMISSION_FILTER_NAME, new CustomPermissionsAuthorizationFilter());
+        filters.put(IsAuthenticationFilter.NAME, new IsAuthenticationFilter());
         if (this.ezSecurityProperties.isEnableUrlPermissionFilter()) {
             PathPermissionProvider pathPermissionProvider = this.getConfigurationAdvice().getPathPermissionProvider();
             filters.put(UrlPermissionFilter.NAME, new UrlPermissionFilter(pathPermissionProvider));
