@@ -6,6 +6,7 @@ import org.rdlinux.ezsecurity.constant.AuthConstant;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.util.Map;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -32,10 +33,6 @@ public class EzSecurityProperties {
      */
     private boolean enableRedisCache = false;
     /**
-     * 登陆地址
-     */
-    private String loginUrl;
-    /**
      * 重定向配置,需要配置重定向拦截器（redirection）,否则不生效
      */
     private Map<String, String> redirections;
@@ -55,6 +52,10 @@ public class EzSecurityProperties {
      * 未授权错误码
      */
     private int unAuthorizedCode = 1403;
+    /**
+     * shiro根拦截器排除路径列表,支持 Ant 风格路径模式
+     */
+    private Set<String> rootFilterExcludePatterns;
     /**
      * shiro根拦截器执行顺序,
      * TraceWebServletAutoConfiguration配置traceWebFilter时,

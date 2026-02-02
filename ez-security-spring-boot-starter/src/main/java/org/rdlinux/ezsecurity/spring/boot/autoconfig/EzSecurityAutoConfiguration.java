@@ -251,11 +251,11 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     @Bean
-    public FilterRegistrationBean delegatingFilterProxy() throws Exception {
+    public FilterRegistrationBean delegatingFilterProxy() {
         ShiroFilterFactoryBean shiroFilterFactoryBean = new ShiroFilterFactoryBean();
-        shiroFilterFactoryBean.setLoginUrl(this.ezSecurityProperties.getLoginUrl());
         shiroFilterFactoryBean.setUnauthorizedUrl(null);
         shiroFilterFactoryBean.setSuccessUrl(null);
+        shiroFilterFactoryBean.setExcludePatterns(this.ezSecurityProperties.getRootFilterExcludePatterns());
         // 设置shiro security管理器
         shiroFilterFactoryBean.setSecurityManager(this.shiroSecurityManager());
         DefaultSecurityLogic securityLogic = new DefaultSecurityLogic();
@@ -285,7 +285,7 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
             filters.putAll(customFilters);
         }
         shiroFilterFactoryBean.setFilters(filters);
-        log.debug(String.format("配置拦截器的url:%s", this.ezSecurityProperties.getFilterChainDefinitions()));
+        log.debug("配置拦截器的url:{}", this.ezSecurityProperties.getFilterChainDefinitions());
         shiroFilterFactoryBean.setFilterChainDefinitionMap(this.initFilterChainDefinitions(
                 this.ezSecurityProperties.getFilterChainDefinitions()));
         shiroFilterFactoryBean.setExceptionHandler(this.getConfigurationAdvice().getShiroFilterExceptionHandler());
