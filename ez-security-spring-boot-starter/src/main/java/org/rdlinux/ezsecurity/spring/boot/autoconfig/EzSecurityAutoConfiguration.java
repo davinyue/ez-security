@@ -150,7 +150,9 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
 
     @Bean
     public SecurityRealm securityRealm() {
-        return new SecurityRealm(this.ezSecurityProperties.getCachePrefix());
+        SecurityRealm securityRealm = new SecurityRealm(this.ezSecurityProperties.getCachePrefix());
+        securityRealm.setAuthClients(this.clients);
+        return securityRealm;
     }
 
     /**
@@ -205,10 +207,10 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
      * shiro securityManager
      */
     @Bean
-    public SecurityManager shiroSecurityManager() {
+    public SecurityManager shiroSecurityManager(SecurityRealm securityRealm) {
         DefaultWebSecurityManager securityManager = new DefaultWebSecurityManager();
         List<Realm> realms = new ArrayList<>(3);
-        realms.add(this.securityRealm());
+        realms.add(securityRealm);
         // 自定义realm
         securityManager.setRealms(realms);
         // 设置shrio会话管理
@@ -251,13 +253,13 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     @Bean
-    public FilterRegistrationBean delegatingFilterProxy() {
+    public FilterRegistrationBean delegatingFilterProxy(SecurityManager securityManager) {
         ShiroFilterFactoryBean shiroFilterFactoryBean = new ShiroFilterFactoryBean();
         shiroFilterFactoryBean.setUnauthorizedUrl(null);
         shiroFilterFactoryBean.setSuccessUrl(null);
         shiroFilterFactoryBean.setExcludePatterns(this.ezSecurityProperties.getRootFilterExcludePatterns());
         // 设置shiro security管理器
-        shiroFilterFactoryBean.setSecurityManager(this.shiroSecurityManager());
+        shiroFilterFactoryBean.setSecurityManager(securityManager);
         DefaultSecurityLogic securityLogic = new DefaultSecurityLogic();
         securityLogic.setEnableSession(this.ezSecurityProperties.getEnableSession());
         securityLogic.setClientHolder(this.clientHolder());

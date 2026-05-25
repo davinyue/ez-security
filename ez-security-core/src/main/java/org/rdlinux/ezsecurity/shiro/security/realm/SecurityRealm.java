@@ -14,12 +14,21 @@ import org.rdlinux.ezsecurity.shiro.security.authc.SecurityToken;
 import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
 import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
 import org.rdlinux.ezsecurity.shiro.utils.SubjectUtils;
+import org.rdlinux.ezsecurity.utils.Assert;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.stream.Collectors;
 
 public class SecurityRealm extends AuthorizingRealm {
     /**
      * 自定义缓存前缀
      */
     private String cachePrefix;
+    /**
+     * 已注册认证客户端
+     */
+    private Collection<AuthClient> authClients = Collections.emptyList();
 
     public SecurityRealm(String cachePrefix) {
         if (cachePrefix != null) {
@@ -27,6 +36,19 @@ public class SecurityRealm extends AuthorizingRealm {
             if (!cachePrefix.isEmpty()) {
                 this.cachePrefix = cachePrefix;
             }
+        }
+    }
+
+    /**
+     * 设置已注册认证客户端
+     *
+     * @param authClients 认证客户端集合
+     */
+    public void setAuthClients(Collection<AuthClient> authClients) {
+        if (authClients == null) {
+            this.authClients = Collections.emptyList();
+        } else {
+            this.authClients = authClients;
         }
     }
 
@@ -65,6 +87,45 @@ public class SecurityRealm extends AuthorizingRealm {
         SimplePrincipalCollection simplePrincipalCollection = new SimplePrincipalCollection(
                 SubjectUtils.getSessionProfile(), this.getName());
         return this.getAuthorizationInfo(simplePrincipalCollection);
+    }
+
+    /**
+     * 清理指定主体在所有已注册认证类型下的授权缓存
+     *
+     * @param subjectId 主体ID
+     */
+    public void clearAuthorizationCache(String subjectId) {
+        Assert.notEmpty(subjectId, "subjectId can not be null");
+        for (String authType : this.authClients.stream()
+                .map(AuthClient::getAuthType)
+                .filter(authType -> authType != null && !authType.trim().isEmpty())
+                .distinct()
+                .collect(Collectors.toList())) {
+            this.clearAuthorizationCache(authType, subjectId);
+        }
+    }
+
+    /**
+     * 清理指定主体在指定认证类型下的授权缓存
+     *
+     * @param authType  认证类型
+     * @param subjectId 主体ID
+     */
+    public void clearAuthorizationCache(String authType, String subjectId) {
+        Assert.notEmpty(authType, "authType can not be null");
+        Assert.notEmpty(subjectId, "subjectId can not be null");
+        SubjectProfile profile = new SubjectProfile(subjectId, authType);
+        SimplePrincipalCollection simplePrincipalCollection = new SimplePrincipalCollection(profile, this.getName());
+        this.clearCachedAuthorizationInfo(simplePrincipalCollection);
+    }
+
+    /**
+     * 清空当前Realm的全部授权缓存
+     */
+    public void clearAuthorizationCache() {
+        if (this.getAuthorizationCache() != null) {
+            this.getAuthorizationCache().clear();
+        }
     }
 
     /**
