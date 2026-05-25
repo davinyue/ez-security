@@ -238,11 +238,11 @@ public class ShiroFilterFactoryBean implements FactoryBean<AbstractShiroFilter>,
     /**
      * This implementation:
      * <ol>
-     * <li>Ensures the required {@link #setSecurityManager(org.apache.shiro.mgt.SecurityManager) securityManager}
+     * <li>Ensures the required {@link #securityManager securityManager}
      * property has been set</li>
      * <li>{@link #createFilterChainManager() Creates} a {@link FilterChainManager} instance that reflects the
-     * configured {@link #setFilters(Map) filters} and
-     * {@link #setFilterChainDefinitionMap(Map) filter chain definitions}</li>
+     * configured {@link #filters filters} and
+     * {@link #filterChainDefinitionMap filter chain definitions}</li>
      * <li>Wraps the FilterChainManager with a suitable
      * {@link org.apache.shiro.web.filter.mgt.FilterChainResolver FilterChainResolver} since the Shiro Filter
      * implementations do not know of {@code FilterChainManager}s</li>
@@ -330,7 +330,7 @@ public class ShiroFilterFactoryBean implements FactoryBean<AbstractShiroFilter>,
 
     /**
      * Inspects a bean, and if it implements the {@link Filter} interface, automatically adds that filter
-     * instance to the internal {@link #setFilters(Map) filters map} that will be referenced
+     * instance to the internal {@link #filters filters map} that will be referenced
      * later during filter chain construction.
      */
     @Override
