@@ -15,7 +15,7 @@ import javax.servlet.http.HttpServletResponse;
 @Getter
 @Setter
 @NoArgsConstructor
-public class HeaderParamCookieClient extends BaseClient {
+public class HeaderParamCookieClient extends NormalBaseClient {
     private String headerName;
     private String paramName;
     private String cookieName;

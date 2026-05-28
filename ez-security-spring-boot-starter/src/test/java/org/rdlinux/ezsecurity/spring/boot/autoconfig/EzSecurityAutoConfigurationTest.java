@@ -5,11 +5,18 @@ import org.apache.shiro.subject.Subject;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.rdlinux.ezsecurity.constant.AuthConstant;
+import org.rdlinux.ezsecurity.oauth2.service.impl.DefaultOauth2Service;
 import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
+import org.rdlinux.ezsecurity.shiro.security.client.impl.oauth2.Oauth2Client;
+import org.rdlinux.ezsecurity.shiro.security.client.impl.oauth2.state.RedisOauth2StateStore;
 import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.springframework.data.redis.core.RedisTemplate;
 
 import javax.servlet.ServletRequest;
+import java.io.Serializable;
+import java.lang.reflect.Field;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -58,9 +65,50 @@ public class EzSecurityAutoConfigurationTest {
     }
 
     /**
+     * 启用Redis缓存时应为OAuth2客户端配置Redis state存储
+     *
+     * @throws Exception 反射异常
+     */
+    @Test
+    public void shouldUseRedisOauth2StateStoreWhenRedisCacheEnabled() throws Exception {
+        EzSecurityProperties properties = new EzSecurityProperties();
+        properties.setEnableRedisCache(true);
+        Oauth2Client oauth2Client = EzSecurityAutoConfigurationTest.oauth2Client();
+        EzSecurityAutoConfiguration autoConfiguration = new EzSecurityAutoConfiguration(properties);
+        DefaultListableBeanFactory beanFactory = new DefaultListableBeanFactory();
+        beanFactory.registerSingleton("ezSecurityConfigurationAdvice", new TestEzSecurityConfigurationAdvice(
+                Collections.singletonList(oauth2Client)));
+        EzSecurityAutoConfigurationTest.setField(autoConfiguration, "beanFactory", beanFactory);
+        EzSecurityAutoConfigurationTest.setField(autoConfiguration, "redisTemplate", new RedisTemplate<Serializable,
+                Object>());
+
+        autoConfiguration.init();
+
+        Assertions.assertTrue(oauth2Client.getOauth2StateStore() instanceof RedisOauth2StateStore);
+    }
+
+    /**
      * 测试用配置建议
      */
     private static class TestEzSecurityConfigurationAdvice implements EzSecurityConfigurationAdvice {
+        private final List<AuthClient> customClients;
+
+        /**
+         * 构造函数
+         */
+        public TestEzSecurityConfigurationAdvice() {
+            this(null);
+        }
+
+        /**
+         * 构造函数
+         *
+         * @param customClients 自定义客户端
+         */
+        public TestEzSecurityConfigurationAdvice(List<AuthClient> customClients) {
+            this.customClients = customClients;
+        }
+
         /**
          * 自定义支持的client
          *
@@ -69,9 +117,44 @@ public class EzSecurityAutoConfigurationTest {
          */
         @Override
         public List<AuthClient> getClients(List<AuthClient> clients) {
+            if (this.customClients != null) {
+                clients.addAll(this.customClients);
+                return clients;
+            }
             clients.add(new TestAuthClient());
             return clients;
         }
+    }
+
+    /**
+     * 创建OAuth2客户端
+     *
+     * @return OAuth2客户端
+     */
+    private static Oauth2Client oauth2Client() {
+        DefaultOauth2Service oauth2Service = new DefaultOauth2Service();
+        oauth2Service.setClientId("client-id");
+        oauth2Service.setAuthorizationBaseUrl("https://oauth.example.com/authorize");
+        oauth2Service.setRedirectUri("https://app.example.com/callback");
+        oauth2Service.setScope("base");
+        Oauth2Client oauth2Client = new Oauth2Client(oauth2Service, "/callback", "code");
+        oauth2Client.setName(AuthConstant.USER_AUTH_TYPE);
+        oauth2Client.setProfileCreator(credentials -> new SubjectProfile("user-1"));
+        return oauth2Client;
+    }
+
+    /**
+     * 设置字段值
+     *
+     * @param target    目标对象
+     * @param fieldName 字段名称
+     * @param value     字段值
+     * @throws Exception 反射异常
+     */
+    private static void setField(Object target, String fieldName, Object value) throws Exception {
+        Field field = target.getClass().getDeclaredField(fieldName);
+        field.setAccessible(true);
+        field.set(target, value);
     }
 
     /**

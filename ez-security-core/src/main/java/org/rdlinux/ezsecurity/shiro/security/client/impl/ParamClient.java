@@ -10,7 +10,7 @@ import org.rdlinux.ezsecurity.shiro.security.profile.ProfileCreator;
 @Getter
 @Setter
 @NoArgsConstructor
-public class ParamClient extends BaseClient {
+public class ParamClient extends NormalBaseClient {
     private String paramName;
 
     public ParamClient(String name, String paramName, ProfileCreator profileCreator) {

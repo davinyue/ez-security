@@ -19,6 +19,9 @@ import org.rdlinux.ezsecurity.shiro.holder.ErrorConstantHolder;
 import org.rdlinux.ezsecurity.shiro.redis.cache.ShiroRedisCacheManager;
 import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
 import org.rdlinux.ezsecurity.shiro.security.client.ClientHolder;
+import org.rdlinux.ezsecurity.shiro.security.client.impl.ezjwt.EzAuthJwtAuthClient;
+import org.rdlinux.ezsecurity.shiro.security.client.impl.oauth2.Oauth2Client;
+import org.rdlinux.ezsecurity.shiro.security.client.impl.oauth2.state.RedisOauth2StateStore;
 import org.rdlinux.ezsecurity.shiro.security.filter.*;
 import org.rdlinux.ezsecurity.shiro.security.filter.urlp.PathPermissionProvider;
 import org.rdlinux.ezsecurity.shiro.security.filter.urlp.UrlPermissionFilter;
@@ -151,7 +154,42 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
     public void init() {
         this.clients = new LinkedList<>();
         this.clients = this.getConfigurationAdvice().getClients(this.clients);
+        this.configureOauth2StateStore(this.clients);
         this.clients.sort(Comparator.comparingInt(AuthClient::getOrder));
+    }
+
+    /**
+     * 配置OAuth2 state存储
+     *
+     * @param clients 认证客户端列表
+     */
+    private void configureOauth2StateStore(List<AuthClient> clients) {
+        if (!this.ezSecurityProperties.isEnableRedisCache() || clients == null) {
+            return;
+        }
+        for (AuthClient client : clients) {
+            this.configureOauth2StateStore(client);
+        }
+    }
+
+    /**
+     * 配置OAuth2 state存储
+     *
+     * @param client 认证客户端
+     */
+    private void configureOauth2StateStore(AuthClient client) {
+        if (client instanceof Oauth2Client) {
+            ((Oauth2Client) client).setOauth2StateStore(new RedisOauth2StateStore(this.redisTemplate,
+                    this.ezSecurityProperties.getCachePrefix()));
+            return;
+        }
+        if (client instanceof EzAuthJwtAuthClient) {
+            EzAuthJwtAuthClient ezAuthJwtAuthClient = (EzAuthJwtAuthClient) client;
+            if (ezAuthJwtAuthClient.getEzAuthOauth2Client() != null) {
+                ezAuthJwtAuthClient.getEzAuthOauth2Client().setOauth2StateStore(
+                        new RedisOauth2StateStore(this.redisTemplate, this.ezSecurityProperties.getCachePrefix()));
+            }
+        }
     }
 
     /**

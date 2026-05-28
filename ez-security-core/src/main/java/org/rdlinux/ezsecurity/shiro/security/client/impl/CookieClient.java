@@ -15,7 +15,7 @@ import javax.servlet.http.HttpServletResponse;
 @Getter
 @Setter
 @NoArgsConstructor
-public class CookieClient extends BaseClient {
+public class CookieClient extends NormalBaseClient {
     private String cookieName;
 
     public CookieClient(String name, String cookieName, ProfileCreator profileCreator) {

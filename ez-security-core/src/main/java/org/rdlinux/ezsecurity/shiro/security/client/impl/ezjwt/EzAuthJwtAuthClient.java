@@ -37,14 +37,6 @@ public class EzAuthJwtAuthClient extends HeaderParamCookieClient {
     }
 
     @Override
-    public String getLoginUrl() {
-        if (this.ezAuthOauth2Client != null) {
-            return this.ezAuthOauth2Client.getLoginUrl();
-        }
-        return super.getLoginUrl();
-    }
-
-    @Override
     public String getAuthUrl(ServletRequest request) {
         if (this.ezAuthOauth2Client != null) {
             return this.ezAuthOauth2Client.getAuthUrl(request);

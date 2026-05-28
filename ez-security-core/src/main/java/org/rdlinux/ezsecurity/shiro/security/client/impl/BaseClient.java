@@ -29,7 +29,6 @@ public abstract class BaseClient implements AuthClient {
     private String signOutAfterUrl = "/";
     private String homePage;
     private String name;
-    private String loginUrl;
     /**
      * 匹配顺序, 越小优先级越高
      */
@@ -97,11 +96,6 @@ public abstract class BaseClient implements AuthClient {
     @Override
     public String getAuthType() {
         return this.name;
-    }
-
-    @Override
-    public String getAuthUrl(ServletRequest request) {
-        return this.loginUrl;
     }
 
     @Override
