@@ -70,12 +70,23 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         }
     }
 
-
+    /**
+     * 设置Bean工厂
+     *
+     * @param beanFactory Bean工厂
+     */
     @Override
     public void setBeanFactory(@NonNull BeanFactory beanFactory) throws BeansException {
         this.beanFactory = beanFactory;
+        this.applyPropertiesCustomizers();
         this.initRedisTemplate();
         this.initEzSecurityContent();
+    }
+
+    /**
+     * 应用属性自定义器
+     */
+    private void applyPropertiesCustomizers() {
         ObjectProvider<EzSecurityPropertiesCustomizer> customizerProvider = this.beanFactory
                 .getBeanProvider(EzSecurityPropertiesCustomizer.class);
         List<EzSecurityPropertiesCustomizer> customizers = customizerProvider.orderedStream()
@@ -112,21 +123,28 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         });
         EzSecurityContent.setResponseRetConvert(configurationAdvice.getResponseRetConvert());
     }
-
+    /**
+     * 初始化RedisTemplate
+     */
     @SuppressWarnings({"rawtypes"})
     public void initRedisTemplate() {
-        if (this.ezSecurityProperties.isEnableRedisCache() && this.beanFactory.containsBean("redisTemplate")) {
-            RedisTemplate redisTemplate = this.beanFactory.getBean("redisTemplate", RedisTemplate.class);
-            RedisConnectionFactory connectionFactory = redisTemplate.getConnectionFactory();
-            if (connectionFactory != null) {
-                final RedisTemplate<Serializable, Object> template = new RedisTemplate<>();
-                template.setConnectionFactory(connectionFactory);
-                template.setKeySerializer(new StringRedisSerializer());
-                template.setHashKeySerializer(new StringRedisSerializer());
-                template.afterPropertiesSet();
-                this.redisTemplate = template;
-            }
+        if (!this.ezSecurityProperties.isEnableRedisCache()) {
+            return;
         }
+        if (!this.beanFactory.containsBean("redisTemplate")) {
+            throw new IllegalStateException("ez-security.enable-redis-cache requires redisTemplate Bean");
+        }
+        RedisTemplate redisTemplate = this.beanFactory.getBean("redisTemplate", RedisTemplate.class);
+        RedisConnectionFactory connectionFactory = redisTemplate.getConnectionFactory();
+        if (connectionFactory == null) {
+            throw new IllegalStateException("ez-security.enable-redis-cache requires redisTemplate connection factory");
+        }
+        final RedisTemplate<Serializable, Object> template = new RedisTemplate<>();
+        template.setConnectionFactory(connectionFactory);
+        template.setKeySerializer(new StringRedisSerializer());
+        template.setHashKeySerializer(new StringRedisSerializer());
+        template.afterPropertiesSet();
+        this.redisTemplate = template;
     }
 
     @PostConstruct
