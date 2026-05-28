@@ -103,7 +103,6 @@ public class Oauth2Client extends BaseClient {
      */
     private String buildAuthorizationUrl(String requestUrl) {
         Oauth2StateContext stateContext = this.createStateContext(requestUrl);
-        this.oauth2StateStore.save(stateContext, this.stateTimeout, TimeUnit.MILLISECONDS);
         Map<String, String> customParam = new HashMap<>();
         customParam.put(OAuthConstants.REDIRECT_URI, this.oauth2Service.getRedirectUri());
         customParam.put(OAuthConstants.STATE, stateContext.getState());
@@ -197,7 +196,9 @@ public class Oauth2Client extends BaseClient {
      */
     public Oauth2StateContext createStateContext(String requestUrl) {
         long expiresAt = System.currentTimeMillis() + this.stateTimeout;
-        return new Oauth2StateContext(this.createState(), requestUrl, expiresAt);
+        Oauth2StateContext oauth2StateContext = new Oauth2StateContext(this.createState(), requestUrl, expiresAt);
+        this.oauth2StateStore.save(oauth2StateContext, this.stateTimeout, TimeUnit.MILLISECONDS);
+        return oauth2StateContext;
     }
 
     /**
