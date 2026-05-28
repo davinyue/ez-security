@@ -46,21 +46,21 @@ public class UrlPermissionFilter extends AdviceFilter {
 
     private volatile boolean initialized = false;
 
+    /**
+     * 构造函数
+     *
+     * @param pathPermissionProvider 路径权限提供者
+     */
     public UrlPermissionFilter(PathPermissionProvider pathPermissionProvider) {
+        if (pathPermissionProvider == null) {
+            throw new IllegalArgumentException("pathPermissionProvider can not be null");
+        }
         this.pathPermissionProvider = pathPermissionProvider;
-        this.initAsync();
     }
 
-    private void initAsync() {
-        new Thread(() -> {
-            try {
-                this.init();
-            } catch (Exception e) {
-                log.error("Async initialization failed, will retry on first request", e);
-            }
-        }).start();
-    }
-
+    /**
+     * 初始化URL权限规则和刷新任务
+     */
     public synchronized void init() {
         if (this.initialized) {
             return;
@@ -68,30 +68,48 @@ public class UrlPermissionFilter extends AdviceFilter {
         // 立即执行一次
         this.refreshDefs();
         // 启动定时任务，每1分钟刷新一次配置
+        this.startRefreshTimer();
+        this.initialized = true;
+    }
+
+    /**
+     * 启动刷新任务
+     */
+    private void startRefreshTimer() {
+        if (this.timer != null) {
+            return;
+        }
         this.timer = new Timer("UrlPermissionRefreshTimer", true);
         this.timer.scheduleAtFixedRate(new TimerTask() {
             @Override
             public void run() {
-                UrlPermissionFilter.this.refreshDefs();
+                try {
+                    UrlPermissionFilter.this.refreshDefs();
+                } catch (RuntimeException e) {
+                    log.error("Failed to refresh UrlPermissionFilter rules", e);
+                }
             }
         }, 60000, 60000);
-        this.initialized = true;
     }
 
     @Override
     @PreDestroy
-    public void destroy() {
+    public synchronized void destroy() {
         if (this.timer != null) {
             this.timer.cancel();
+            this.timer = null;
         }
     }
 
     /**
      * 刷新权限定义缓存
      */
-    private synchronized void refreshDefs() {
+    synchronized void refreshDefs() {
         try {
             PathPermissionInfo pathInfo = this.pathPermissionProvider.getPathInfo();
+            if (pathInfo == null) {
+                throw new IllegalStateException("PathPermissionProvider returned null PathPermissionInfo");
+            }
             // 版本一致，跳过更新
             if (pathInfo.getVersion() != null && pathInfo.getVersion().equals(this.currentVersion) &&
                     this.nginxPathMatcher != null) {
@@ -115,7 +133,10 @@ public class UrlPermissionFilter extends AdviceFilter {
             log.debug("UrlPermissionFilter rules refreshed, version: {}, count: {}", this.currentVersion,
                     newDefs.size());
         } catch (Exception e) {
-            log.error("Failed to refresh UrlPermissionFilter rules", e);
+            if (this.nginxPathMatcher == null) {
+                throw new IllegalStateException("Failed to initialize UrlPermissionFilter rules", e);
+            }
+            log.error("Failed to refresh UrlPermissionFilter rules, existing rules will continue to be used", e);
         }
     }
 
@@ -125,7 +146,6 @@ public class UrlPermissionFilter extends AdviceFilter {
             synchronized (this) {
                 if (!this.initialized) {
                     this.init();
-                    this.initialized = true;
                 }
             }
         }
@@ -138,7 +158,7 @@ public class UrlPermissionFilter extends AdviceFilter {
 
         NginxPathMatcher matcher = this.nginxPathMatcher;
         if (matcher == null) {
-            return true;
+            throw new IllegalStateException("UrlPermissionFilter rules are not initialized");
         }
 
         // 尝试从缓存获取匹配结果
