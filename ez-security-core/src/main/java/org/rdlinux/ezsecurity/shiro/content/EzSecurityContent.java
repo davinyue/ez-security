@@ -1,11 +1,11 @@
 package org.rdlinux.ezsecurity.shiro.content;
 
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+
 import org.rdlinux.ezsecurity.ResponseRetConvert;
 import org.rdlinux.ezsecurity.shiro.holder.ErrorConstantHolder;
 import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
-
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 
 /**
  * 安全上下文
@@ -78,6 +78,7 @@ public class EzSecurityContent {
         invokeLogin.remove();
         requestThreadLocal.remove();
         responseThreadLocal.remove();
+        exceptionThreadLocal.remove();
     }
 
     /**
