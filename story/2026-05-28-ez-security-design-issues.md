@@ -66,7 +66,7 @@ OAuth2 回调应使用随机、一次性、可校验的 state，并对回跳地�
 - [x] 解耦 SessionKeyStore 映射读取与 session 校验调度开关
 - [x] 确认自动认证异常透传语义
 - [x] 完善 EzSecurityContent 请求结束清理逻辑
-- [ ] 调整 SecurityRealm 授权时的 AuthClient 定位方式
+- [x] 调整 SecurityRealm 授权时的 AuthClient 定位方式
 - [ ] 调整 UrlPermissionFilter 初始化和失败策略
 - [ ] 增强 OAuth2 state 与回跳地址校验
 - [ ] 清理测试中的敏感输出并补充核心路径测试
@@ -83,7 +83,7 @@ OAuth2 回调应使用随机、一次性、可校验的 state，并对回跳地�
 
 ## 当前进度
 
-已完成 Redis 自动配置前置条件和失败提示修正，已解耦 SessionKeyStore 映射读取与 session 校验调度开关，并已确认自动认证异常透传语义和补齐异常 ThreadLocal 清理。加密 JWT 标准化不纳入本轮后续改造范围，当前保留项目对加密 JWT 的轻量格式取舍。
+已完成 Redis 自动配置前置条件和失败提示修正，已解耦 SessionKeyStore 映射读取与 session 校验调度开关，已确认自动认证异常透传语义和补齐异常 ThreadLocal 清理，并已调整 SecurityRealm 授权时的 AuthClient 定位方式。加密 JWT 标准化不纳入本轮后续改造范围，当前保留项目对加密 JWT 的轻量格式取舍。
 
 ## 风险与阻塞
 

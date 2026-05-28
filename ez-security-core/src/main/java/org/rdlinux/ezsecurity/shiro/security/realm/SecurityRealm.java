@@ -4,12 +4,12 @@ import org.apache.shiro.authc.AuthenticationException;
 import org.apache.shiro.authc.AuthenticationInfo;
 import org.apache.shiro.authc.AuthenticationToken;
 import org.apache.shiro.authc.SimpleAuthenticationInfo;
+import org.apache.shiro.authz.AuthorizationException;
 import org.apache.shiro.authz.AuthorizationInfo;
 import org.apache.shiro.authz.SimpleAuthorizationInfo;
 import org.apache.shiro.realm.AuthorizingRealm;
 import org.apache.shiro.subject.PrincipalCollection;
 import org.apache.shiro.subject.SimplePrincipalCollection;
-import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
 import org.rdlinux.ezsecurity.shiro.security.authc.SecurityToken;
 import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
 import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
@@ -55,12 +55,30 @@ public class SecurityRealm extends AuthorizingRealm {
 
     @Override
     protected AuthorizationInfo doGetAuthorizationInfo(PrincipalCollection principals) {
-        AuthClient currentClient = EzSecurityContent.getCurrentClient();
         SubjectProfile profile = (SubjectProfile) principals.getPrimaryPrincipal();
+        AuthClient authClient = this.getAuthClient(profile.getAuthType());
         SimpleAuthorizationInfo authorizationInfo = new SimpleAuthorizationInfo();
-        authorizationInfo.setRoles(currentClient.getRoles(profile));
-        authorizationInfo.setStringPermissions(currentClient.getPermissions(profile));
+        authorizationInfo.setRoles(authClient.getRoles(profile));
+        authorizationInfo.setStringPermissions(authClient.getPermissions(profile));
         return authorizationInfo;
+    }
+
+    /**
+     * 根据认证类型获取认证客户端
+     *
+     * @param authType 认证类型
+     * @return 认证客户端
+     */
+    private AuthClient getAuthClient(String authType) {
+        if (authType == null || authType.trim().isEmpty()) {
+            throw new AuthorizationException("authType can not be empty");
+        }
+        for (AuthClient authClient : this.authClients) {
+            if (authType.equals(authClient.getAuthType())) {
+                return authClient;
+            }
+        }
+        throw new AuthorizationException("AuthClient not found for authType: " + authType);
     }
 
     @Override
