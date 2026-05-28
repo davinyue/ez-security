@@ -48,7 +48,7 @@ public class AuthConstant {
     /**
      * 请求地址参数
      */
-    public static final String REQUEST_URL_PARAM = "requestUrl";
+    public static final String REQUEST_URL_PARAM = "reqUrl";
     /**
      * 用户角色
      */

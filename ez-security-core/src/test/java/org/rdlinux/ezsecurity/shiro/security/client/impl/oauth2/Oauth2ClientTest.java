@@ -8,7 +8,6 @@ import org.rdlinux.ezsecurity.oauth2.service.impl.DefaultOauth2Service;
 import org.rdlinux.ezsecurity.shiro.security.client.impl.oauth2.state.JvmOauth2StateStore;
 import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
 
-import javax.servlet.ServletRequest;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.UnsupportedEncodingException;
@@ -59,8 +58,7 @@ public class Oauth2ClientTest {
     @Test
     public void shouldUseJvmStateStoreByDefault() {
         Oauth2Client client = this.createClient();
-
-        Assertions.assertTrue(client.getOauth2StateStore() instanceof JvmOauth2StateStore);
+        Assertions.assertInstanceOf(JvmOauth2StateStore.class, client.getOauth2StateStore());
     }
 
     /**

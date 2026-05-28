@@ -42,7 +42,7 @@ public class Oauth2Client extends BaseClient {
     /**
      * OAuth2 state上下文请求属性名
      */
-    private static final String OAUTH2_STATE_CONTEXT_ATTRIBUTE = Oauth2Client.class.getName() + ".stateContext";
+    protected static final String OAUTH2_STATE_CONTEXT_ATTRIBUTE = Oauth2Client.class.getName() + ".stateContext";
     /**
      * 安全随机数
      */
@@ -91,17 +91,18 @@ public class Oauth2Client extends BaseClient {
 
     @Override
     public String getAuthUrl(ServletRequest request) {
-        return this.buildAuthorizationUrl(request);
+        String requestUrl = this.getSafeRequestUrl(request);
+        return this.buildAuthorizationUrl(requestUrl);
     }
 
     /**
      * 构建OAuth2登录地址
      *
-     * @param request 请求对象
+     * @param requestUrl 请求地址
      * @return OAuth2登录地址
      */
-    private String buildAuthorizationUrl(ServletRequest request) {
-        Oauth2StateContext stateContext = this.createStateContext(request);
+    private String buildAuthorizationUrl(String requestUrl) {
+        Oauth2StateContext stateContext = this.createStateContext(requestUrl);
         this.oauth2StateStore.save(stateContext, this.stateTimeout, TimeUnit.MILLISECONDS);
         Map<String, String> customParam = new HashMap<>();
         customParam.put(OAuthConstants.REDIRECT_URI, this.oauth2Service.getRedirectUri());
@@ -191,12 +192,11 @@ public class Oauth2Client extends BaseClient {
     /**
      * 创建OAuth2 state上下文
      *
-     * @param request 请求对象
+     * @param requestUrl 请求地址
      * @return OAuth2 state上下文
      */
-    private Oauth2StateContext createStateContext(ServletRequest request) {
+    public Oauth2StateContext createStateContext(String requestUrl) {
         long expiresAt = System.currentTimeMillis() + this.stateTimeout;
-        String requestUrl = this.getSafeRequestUrl(request);
         return new Oauth2StateContext(this.createState(), requestUrl, expiresAt);
     }
 
@@ -289,7 +289,7 @@ public class Oauth2Client extends BaseClient {
      * @param request 请求对象
      * @return 回跳地址
      */
-    private String getRedirectUrlFromState(HttpServletRequest request) {
+    protected String getRedirectUrlFromState(HttpServletRequest request) {
         Object stateContextObject = request.getAttribute(OAUTH2_STATE_CONTEXT_ATTRIBUTE);
         if (stateContextObject instanceof Oauth2StateContext) {
             String requestUrl = ((Oauth2StateContext) stateContextObject).getRequestUrl();

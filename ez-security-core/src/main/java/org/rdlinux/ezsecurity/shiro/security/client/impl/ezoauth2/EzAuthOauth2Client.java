@@ -79,6 +79,8 @@ public class EzAuthOauth2Client extends Oauth2Client {
         if (!HttpServletUtils.isAjax((HttpServletRequest) request)) {
             super.signInAfter(profile, request, response);
         } else {
+            String reqUrl = this.getRedirectUrlFromState((HttpServletRequest) request);
+            attributes.put(AuthConstant.REQUEST_URL_PARAM, reqUrl);
             Ret<Map<String, Object>> ret = Ret.success(attributes);
             HttpServletUtils.responseJson((HttpServletRequest) request, (HttpServletResponse) response,
                     EzSecurityContent.getResponseRetConvert().convert(ret, (HttpServletRequest) request));

@@ -45,7 +45,7 @@ public interface AuthClient extends SignInAdvice, SignOutAdvice, AuthorizedAdvic
     SubjectProfile getSubjectProfile(ServletRequest request);
 
     /**
-     * 获取登录地址
+     * 根据请求对象获取登录地址
      */
     String getAuthUrl(ServletRequest request);
 

@@ -1,10 +1,8 @@
 package org.rdlinux.ezsecurity.shiro.security.client.impl;
 
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.rdlinux.ezsecurity.shiro.security.credentials.extractor.CredentialsExtractor;
-import org.rdlinux.ezsecurity.shiro.security.profile.ProfileCreator;
+import org.rdlinux.ezsecurity.constant.AuthConstant;
 
 import javax.servlet.ServletRequest;
 import javax.servlet.http.HttpServletRequest;
@@ -16,26 +14,11 @@ import java.net.URLEncoder;
  */
 @Getter
 @Setter
-@NoArgsConstructor
 public abstract class NormalBaseClient extends BaseClient {
-    /**
-     * 请求地址参数名称
-     */
-    private static final String REQUEST_URL_PARAM = "reqUrl";
     /**
      * 认证地址
      */
     protected String authUrl;
-
-    /**
-     * 构造函数
-     *
-     * @param credentialsExtractor 认证凭证提取器
-     * @param profileCreator       用户属性创建器
-     */
-    public NormalBaseClient(CredentialsExtractor credentialsExtractor, ProfileCreator profileCreator) {
-        super(credentialsExtractor, profileCreator);
-    }
 
     /**
      * 获取认证地址
@@ -45,16 +28,23 @@ public abstract class NormalBaseClient extends BaseClient {
      */
     @Override
     public String getAuthUrl(ServletRequest request) {
-        if (this.authUrl == null || !(request instanceof HttpServletRequest)) {
+        if (!(request instanceof HttpServletRequest)) {
             return this.authUrl;
         }
         String requestUrl = this.getRequestUrl((HttpServletRequest) request);
+        if (this.authUrl == null) {
+            return null;
+        }
+        if (requestUrl == null || requestUrl.isEmpty()) {
+            return this.authUrl;
+        }
         if (this.getUrlWithoutParams(requestUrl).equals(this.getUrlWithoutParams(this.authUrl))) {
             return this.authUrl;
         }
         String encodedRequestUrl = this.encode(requestUrl);
-        return this.authUrl + this.getParamSeparator(this.authUrl) + REQUEST_URL_PARAM + "=" + encodedRequestUrl;
+        return this.authUrl + this.getParamSeparator(this.authUrl) + AuthConstant.REQUEST_URL_PARAM + "=" + encodedRequestUrl;
     }
+
 
     /**
      * 获取当前请求地址
