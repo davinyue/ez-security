@@ -20,6 +20,10 @@ public class SecurityWebSessionManager extends DefaultWebSessionManager {
      * client 持有对象
      */
     private ClientHolder clientHolder;
+    /**
+     * 是否启用session
+     */
+    private boolean enableSession = true;
 
     public SecurityWebSessionManager(SessionKeyStore sessionKeyStore, ClientHolder clientHolder) {
         this.sessionKeyStore = sessionKeyStore;
@@ -32,10 +36,20 @@ public class SecurityWebSessionManager extends DefaultWebSessionManager {
         return client == null ? null : client.getSessionIdKey(request);
     }
 
+    /**
+     * 获取当前请求的会话ID
+     *
+     * @param request  请求
+     * @param response 响应
+     * @return 会话ID
+     */
     @Override
     protected Serializable getSessionId(ServletRequest request, ServletResponse response) {
+        if (!this.enableSession) {
+            return null;
+        }
         Serializable sessionId = null;
-        if (this.isSessionValidationSchedulerEnabled()) {
+        if (this.sessionKeyStore != null) {
             String sessionIdKey = this.getSessionIdKey(request);
             if (sessionIdKey != null) {
                 sessionId = this.sessionKeyStore.getSessionIdByKey(sessionIdKey);

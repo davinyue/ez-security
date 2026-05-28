@@ -199,6 +199,7 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
     public SessionManager shiroSessionManage() {
         SecurityWebSessionManager shiroSessionManage = new SecurityWebSessionManager(this.sessionKeyStore(),
                 this.clientHolder());
+        shiroSessionManage.setEnableSession(this.ezSecurityProperties.getEnableSession());
         // 设置redisSessionDAO
         if (this.ezSecurityProperties.isEnableRedisCache()) {
             shiroSessionManage.setSessionDAO(new SecurityShiroRedisSessionDAO(this.redisTemplate,
