@@ -1,6 +1,18 @@
 package org.rdlinux.ezsecurity.spring.boot.autoconfig;
 
-import lombok.extern.slf4j.Slf4j;
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
+import javax.annotation.PostConstruct;
+import javax.servlet.Filter;
+
 import org.apache.shiro.SecurityUtils;
 import org.apache.shiro.mgt.DefaultSessionStorageEvaluator;
 import org.apache.shiro.mgt.DefaultSubjectDAO;
@@ -22,13 +34,25 @@ import org.rdlinux.ezsecurity.shiro.security.client.ClientHolder;
 import org.rdlinux.ezsecurity.shiro.security.client.impl.ezjwt.EzAuthJwtAuthClient;
 import org.rdlinux.ezsecurity.shiro.security.client.impl.oauth2.Oauth2Client;
 import org.rdlinux.ezsecurity.shiro.security.client.impl.oauth2.state.RedisOauth2StateStore;
-import org.rdlinux.ezsecurity.shiro.security.filter.*;
+import org.rdlinux.ezsecurity.shiro.security.filter.CorsFilter;
+import org.rdlinux.ezsecurity.shiro.security.filter.CunstomRolesAuthorizationFilter;
+import org.rdlinux.ezsecurity.shiro.security.filter.CustomFormAuthenticationFilter;
+import org.rdlinux.ezsecurity.shiro.security.filter.CustomPermissionsAuthorizationFilter;
+import org.rdlinux.ezsecurity.shiro.security.filter.HeartbeatRequestFilter;
+import org.rdlinux.ezsecurity.shiro.security.filter.IsAuthenticationFilter;
+import org.rdlinux.ezsecurity.shiro.security.filter.LoginFilter;
+import org.rdlinux.ezsecurity.shiro.security.filter.LogoutFilter;
+import org.rdlinux.ezsecurity.shiro.security.filter.RedirectionFilter;
 import org.rdlinux.ezsecurity.shiro.security.filter.urlp.PathPermissionProvider;
 import org.rdlinux.ezsecurity.shiro.security.filter.urlp.UrlPermissionFilter;
 import org.rdlinux.ezsecurity.shiro.security.interceptor.CustomAuthorizationAttributeSourceAdvisor;
 import org.rdlinux.ezsecurity.shiro.security.realm.SecurityRealm;
 import org.rdlinux.ezsecurity.shiro.security.rootfilter.secutirylogic.impl.DefaultSecurityLogic;
-import org.rdlinux.ezsecurity.shiro.security.session.*;
+import org.rdlinux.ezsecurity.shiro.security.session.DefaultSessionKeyStore;
+import org.rdlinux.ezsecurity.shiro.security.session.RedisSessionKeyStore;
+import org.rdlinux.ezsecurity.shiro.security.session.SecurityShiroRedisSessionDAO;
+import org.rdlinux.ezsecurity.shiro.security.session.SecurityWebSessionManager;
+import org.rdlinux.ezsecurity.shiro.security.session.SessionKeyStore;
 import org.rdlinux.ezsecurity.shiro.spring.ShiroFilterFactoryBean;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.BeanFactory;
@@ -45,15 +69,11 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 import org.springframework.lang.NonNull;
 
-import javax.annotation.PostConstruct;
-import javax.servlet.Filter;
-import java.io.Serializable;
-import java.util.*;
-import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Configuration
-@ConditionalOnClass({EzSecurityProperties.class})
+@ConditionalOnClass({ EzSecurityProperties.class })
 @EnableConfigurationProperties(EzSecurityProperties.class)
 public class EzSecurityAutoConfiguration implements BeanFactoryAware {
     private final EzSecurityProperties ezSecurityProperties;
@@ -119,17 +139,21 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
             public String getErrorMsg(int code) {
                 if (code == EzSecurityAutoConfiguration.this.ezSecurityProperties.getUnAuthenticatedCode()) {
                     return configurationAdvice.getUnAuthenticatedMsg();
-                } else {
+                }
+                if (code == EzSecurityAutoConfiguration.this.ezSecurityProperties.getUnAuthorizedCode()) {
                     return configurationAdvice.getUnAuthorizedMsg();
+                } else {
+                    return ErrorConstantHolder.super.getErrorMsg(code);
                 }
             }
         });
         EzSecurityContent.setResponseRetConvert(configurationAdvice.getResponseRetConvert());
     }
+
     /**
      * 初始化RedisTemplate
      */
-    @SuppressWarnings({"rawtypes"})
+    @SuppressWarnings({ "rawtypes" })
     public void initRedisTemplate() {
         if (!this.ezSecurityProperties.isEnableRedisCache()) {
             return;
@@ -247,12 +271,12 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         Cookie sessionIdCookie = shiroSessionManage.getSessionIdCookie();
         sessionIdCookie.setName(this.ezSecurityProperties.getSessionIdName());
         sessionIdCookie.setPath("/");
-        //启用session并且使用redis, redis有ttl
+        // 启用session并且使用redis, redis有ttl
         if (this.ezSecurityProperties.getEnableSession() && this.ezSecurityProperties.isEnableRedisCache()) {
             // 关闭检查session是否过期
             shiroSessionManage.setSessionValidationSchedulerEnabled(false);
         }
-        //禁用session
+        // 禁用session
         else if (!this.ezSecurityProperties.getEnableSession()) {
             // 关闭检查session是否过期
             shiroSessionManage.setSessionValidationSchedulerEnabled(false);
@@ -302,13 +326,12 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
     @Bean
     @ConditionalOnMissingBean
     public AuthorizationAttributeSourceAdvisor authorizationAttributeSourceAdvisor(SecurityManager securityManager) {
-        AuthorizationAttributeSourceAdvisor authorizationAttributeSourceAdvisor =
-                new CustomAuthorizationAttributeSourceAdvisor();
+        AuthorizationAttributeSourceAdvisor authorizationAttributeSourceAdvisor = new CustomAuthorizationAttributeSourceAdvisor();
         authorizationAttributeSourceAdvisor.setSecurityManager(securityManager);
         return authorizationAttributeSourceAdvisor;
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    @SuppressWarnings({ "unchecked", "rawtypes" })
     @Bean
     public FilterRegistrationBean delegatingFilterProxy(SecurityManager securityManager) {
         ShiroFilterFactoryBean shiroFilterFactoryBean = new ShiroFilterFactoryBean();
