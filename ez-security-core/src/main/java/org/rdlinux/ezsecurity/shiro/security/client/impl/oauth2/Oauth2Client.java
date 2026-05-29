@@ -92,7 +92,18 @@ public class Oauth2Client extends BaseClient {
     @Override
     public String getAuthUrl(ServletRequest request) {
         String requestUrl = this.getSafeRequestUrl(request);
-        return this.buildAuthorizationUrl(requestUrl);
+        return this.buildAuthorizationUrl(requestUrl, null);
+    }
+
+    /**
+     * 指定请求地址和回调地址构建认证url
+     *
+     * @param redirectUri 回调地址
+     * @param requestUrl  请求地址，用于登录成功后跳转
+     *
+     */
+    public String getAuthUrl(String redirectUri, String requestUrl) {
+        return this.buildAuthorizationUrl(requestUrl, redirectUri);
     }
 
     /**
@@ -101,10 +112,14 @@ public class Oauth2Client extends BaseClient {
      * @param requestUrl 请求地址
      * @return OAuth2登录地址
      */
-    private String buildAuthorizationUrl(String requestUrl) {
+    private String buildAuthorizationUrl(String requestUrl, String redirectUri) {
         Oauth2StateContext stateContext = this.createStateContext(requestUrl);
         Map<String, String> customParam = new HashMap<>();
-        customParam.put(OAuthConstants.REDIRECT_URI, this.oauth2Service.getRedirectUri());
+        if (redirectUri != null && !redirectUri.isEmpty()) {
+            customParam.put(OAuthConstants.REDIRECT_URI, redirectUri);
+        } else {
+            customParam.put(OAuthConstants.REDIRECT_URI, this.oauth2Service.getRedirectUri());
+        }
         customParam.put(OAuthConstants.STATE, stateContext.getState());
         return this.oauth2Service.getAuthorizationUrl(customParam);
     }
