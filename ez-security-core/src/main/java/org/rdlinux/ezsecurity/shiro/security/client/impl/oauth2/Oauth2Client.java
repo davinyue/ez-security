@@ -1,14 +1,24 @@
 package org.rdlinux.ezsecurity.shiro.security.client.impl.oauth2;
 
+import java.security.SecureRandom;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
-import lombok.Getter;
-import lombok.Setter;
+import javax.servlet.ServletRequest;
+import javax.servlet.ServletResponse;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+
 import org.apache.shiro.subject.Subject;
 import org.apache.shiro.util.Assert;
+import org.rdlinux.ErrorCodeException;
 import org.rdlinux.ezsecurity.constant.AuthConstant;
 import org.rdlinux.ezsecurity.oauth2.constants.OAuthConstants;
 import org.rdlinux.ezsecurity.oauth2.service.Oauth2Service;
 import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
+import org.rdlinux.ezsecurity.shiro.holder.ErrorConstantHolder;
 import org.rdlinux.ezsecurity.shiro.security.client.impl.BaseClient;
 import org.rdlinux.ezsecurity.shiro.security.client.impl.oauth2.state.JvmOauth2StateStore;
 import org.rdlinux.ezsecurity.shiro.security.client.impl.oauth2.state.Oauth2StateContext;
@@ -18,15 +28,8 @@ import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
 import org.rdlinux.ezsecurity.shiro.utils.ServletUtils;
 import org.rdlinux.luava.servlet.HttpServletUtils;
 
-import javax.servlet.ServletRequest;
-import javax.servlet.ServletResponse;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import java.security.SecureRandom;
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.concurrent.TimeUnit;
+import lombok.Getter;
+import lombok.Setter;
 
 @Getter
 @Setter
@@ -294,7 +297,9 @@ public class Oauth2Client extends BaseClient {
         String state = request.getParameter(OAuthConstants.STATE);
         Oauth2StateContext stateContext = this.oauth2StateStore.consume(state);
         if (stateContext == null) {
-            throw new IllegalArgumentException("Invalid oauth2 state");
+            ErrorConstantHolder errorConstantHolder = EzSecurityContent.getErrorConstantHolder();
+            int code = errorConstantHolder.getInvalidOauth2State();
+            throw new ErrorCodeException(code, errorConstantHolder.getErrorMsg(code));
         }
         return stateContext;
     }
