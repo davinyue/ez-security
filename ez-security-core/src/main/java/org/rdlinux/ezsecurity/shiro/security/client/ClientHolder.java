@@ -1,13 +1,15 @@
 package org.rdlinux.ezsecurity.shiro.security.client;
 
-import lombok.Getter;
-import lombok.Setter;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.servlet.ServletRequest;
+
 import org.apache.shiro.util.Assert;
 import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
 
-import javax.servlet.ServletRequest;
-import java.util.ArrayList;
-import java.util.List;
+import lombok.Getter;
+import lombok.Setter;
 
 @Getter
 @Setter
@@ -64,7 +66,7 @@ public class ClientHolder {
                 return authClient;
             }
         }
-        throw new RuntimeException("No client with authentication type " + authType + " found");
+        throw new RuntimeException("The client corresponding to the authentication type was not found");
     }
 
     public AuthClient find(ServletRequest request) {
