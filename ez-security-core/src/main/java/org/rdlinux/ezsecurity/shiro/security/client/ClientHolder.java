@@ -42,11 +42,29 @@ public class ClientHolder {
         }
     }
 
+    /**
+     * 添加auth client
+     */
     public void addAuthClient(AuthClient authClient) {
         if (authClient != null) {
             authClient.init();
             this.authClients.add(authClient);
         }
+    }
+
+    /**
+     * 根据认证类型查到支持的auth client
+     *
+     * @param authType 认证类型
+     */
+    public AuthClient find(String authType) {
+        Assert.notNull(authType, "authType can not be null");
+        for (AuthClient authClient : this.authClients) {
+            if (authClient.getAuthType().equals(authType)) {
+                return authClient;
+            }
+        }
+        throw new RuntimeException("No client with authentication type " + authType + " found");
     }
 
     public AuthClient find(ServletRequest request) {
