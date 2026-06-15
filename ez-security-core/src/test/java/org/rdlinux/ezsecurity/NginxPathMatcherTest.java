@@ -41,6 +41,21 @@ public class NginxPathMatcherTest {
         this.assertMatch(matcher, "/admin/user/getUser", "rule9");
     }
 
+    /**
+     * 带尾斜杠的前缀规则应匹配不带尾斜杠的同一路径
+     */
+    @Test
+    public void shouldMatchSamePrefixPathWithoutTrailingSlash() {
+        List<PathPermissionDef> defs = new ArrayList<>();
+        defs.add(this.createDef("/test/", "rule1"));
+        defs.add(this.createDef("^~ /static/", "rule2"));
+
+        NginxPathMatcher matcher = new NginxPathMatcher(defs);
+
+        this.assertMatch(matcher, "/test", "rule1");
+        this.assertMatch(matcher, "/static", "rule2");
+    }
+
     private void assertMatch(NginxPathMatcher matcher, String uri, String expectedRuleName) {
         PathPermissionDef match = matcher.match(uri);
         Assertions.assertNotNull(match, "Should match a rule for uri: " + uri);

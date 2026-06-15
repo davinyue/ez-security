@@ -116,7 +116,7 @@ public class NginxPathMatcher {
         // 2. 前缀优先匹配 (^~), 遍历有序列表
         for (PathPermissionDef def : this.prefixExactMatchers) {
             String effectivePath = this.getEffectivePath(def.getPath());
-            if (requestUri.startsWith(effectivePath)) {
+            if (this.matchPrefix(requestUri, effectivePath)) {
                 return def;
             }
         }
@@ -132,12 +132,27 @@ public class NginxPathMatcher {
         for (PathPermissionDef def : this.generalPrefixMatchers) {
             // 普通前缀不需要剔除修饰符，因为分类时已经确保是普通路径
             String path = def.getPath().trim();
-            if (requestUri.startsWith(path)) {
+            if (this.matchPrefix(requestUri, path)) {
                 return def;
             }
         }
 
         return null;
+    }
+
+    /**
+     * 判断请求URI是否命中前缀规则
+     *
+     * @param requestUri 请求URI
+     * @param prefixPath 前缀路径
+     * @return 是否命中
+     */
+    private boolean matchPrefix(String requestUri, String prefixPath) {
+        if (requestUri.startsWith(prefixPath)) {
+            return true;
+        }
+        return prefixPath.endsWith("/") && prefixPath.length() > 1 &&
+                requestUri.equals(prefixPath.substring(0, prefixPath.length() - 1));
     }
 
     private String getEffectivePath(String rawPath) {
