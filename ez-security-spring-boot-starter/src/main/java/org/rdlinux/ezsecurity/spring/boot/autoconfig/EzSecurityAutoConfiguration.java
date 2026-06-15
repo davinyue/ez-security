@@ -365,7 +365,9 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
                 throw new IllegalStateException("ez-security.enable-url-permission-filter requires "
                         + "PathPermissionProvider");
             }
-            filters.put(UrlPermissionFilter.NAME, new UrlPermissionFilter(pathPermissionProvider));
+            UrlPermissionFilter urlPermissionFilter = new UrlPermissionFilter(pathPermissionProvider);
+            urlPermissionFilter.setExcludePaths(this.ezSecurityProperties.getUrlPermissionFilterExcludePaths());
+            filters.put(UrlPermissionFilter.NAME, urlPermissionFilter);
         }
         Map<String, Filter> customFilters = this.getConfigurationAdvice().getFilters();
         if (customFilters != null && !customFilters.isEmpty()) {
@@ -408,4 +410,5 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         }
         return filterChainDefinitions;
     }
+
 }

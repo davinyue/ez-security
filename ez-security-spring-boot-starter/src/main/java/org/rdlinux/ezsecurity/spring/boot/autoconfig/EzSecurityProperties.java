@@ -5,6 +5,7 @@ import lombok.Setter;
 import org.rdlinux.ezsecurity.constant.AuthConstant;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -72,4 +73,8 @@ public class EzSecurityProperties {
      * 启用url权限拦截器
      */
     private boolean enableUrlPermissionFilter = false;
+    /**
+     * url权限拦截器排除路径列表, 支持 Nginx 风格路径规则
+     */
+    private List<String> urlPermissionFilterExcludePaths;
 }

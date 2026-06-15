@@ -1,5 +1,6 @@
 package org.rdlinux.ezsecurity.shiro.security.filter.urlp;
 
+import com.github.benmanes.caffeine.cache.Cache;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -48,6 +49,20 @@ public class UrlPermissionFilterTest {
     }
 
     /**
+     * 命中本地排除路径时应在远端规则初始化前直接放行
+     */
+    @Test
+    public void shouldAllowLocalExcludedPathBeforeRemoteRulesInitialized() {
+        TestUrlPermissionFilter filter = new TestUrlPermissionFilter(() -> {
+            throw new IllegalStateException("load failed");
+        });
+        filter.setExcludePaths(Collections.singletonList("^~ /api/public/"));
+
+        Assertions.assertTrue(filter.preHandle(UrlPermissionFilterTest.request("/api/public/ping"),
+                UrlPermissionFilterTest.response()));
+    }
+
+    /**
      * 销毁过滤器时应与初始化使用同一把锁保护刷新任务
      *
      * @throws NoSuchMethodException 方法不存在
@@ -57,6 +72,19 @@ public class UrlPermissionFilterTest {
         Method destroyMethod = UrlPermissionFilter.class.getMethod("destroy");
 
         Assertions.assertTrue(Modifier.isSynchronized(destroyMethod.getModifiers()));
+    }
+
+    /**
+     * 匹配结果缓存应使用Caffeine
+     *
+     * @throws NoSuchFieldException 字段不存在
+     */
+    @Test
+    public void matchCachesShouldUseCaffeine() throws NoSuchFieldException {
+        Assertions.assertTrue(Cache.class.isAssignableFrom(UrlPermissionFilter.class.getDeclaredField("matchCache")
+                .getType()));
+        Assertions.assertTrue(Cache.class.isAssignableFrom(UrlPermissionFilter.class.getDeclaredField(
+                "excludeMatchCache").getType()));
     }
 
     /**

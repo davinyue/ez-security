@@ -1,5 +1,7 @@
 package org.rdlinux.ezsecurity.shiro.security.filter.urlp;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.shiro.subject.Subject;
@@ -14,7 +16,6 @@ import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
 import javax.servlet.http.HttpServletRequest;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * URL权限拦截器 (仿Nginx匹配规则)
@@ -29,9 +30,23 @@ public class UrlPermissionFilter extends AdviceFilter {
      */
     private volatile NginxPathMatcher nginxPathMatcher;
     /**
+     * 缓存的排除路径匹配器 (包含预处理的规则)
+     */
+    private volatile NginxPathMatcher excludePathMatcher;
+    /**
      * 匹配结果缓存 URI -> Def
      */
-    private final Map<String, PathPermissionDef> matchCache = new ConcurrentHashMap<>();
+    private final Cache<String, PathPermissionDef> matchCache = Caffeine.newBuilder()
+            .initialCapacity(64)
+            .maximumSize(100000)
+            .build();
+    /**
+     * 排除路径匹配结果缓存 URI -> 是否匹配
+     */
+    private final Cache<String, Boolean> excludeMatchCache = Caffeine.newBuilder()
+            .initialCapacity(64)
+            .maximumSize(100000)
+            .build();
     /**
      * 空对象Sentinel, 用于缓存未匹配的结果
      */
@@ -56,6 +71,16 @@ public class UrlPermissionFilter extends AdviceFilter {
             throw new IllegalArgumentException("pathPermissionProvider can not be null");
         }
         this.pathPermissionProvider = pathPermissionProvider;
+    }
+
+    /**
+     * 设置本地排除路径
+     *
+     * @param excludePaths 排除路径列表
+     */
+    public void setExcludePaths(List<String> excludePaths) {
+        this.excludePathMatcher = new NginxPathMatcher(this.toPathPermissionDefs(excludePaths));
+        this.excludeMatchCache.invalidateAll();
     }
 
     /**
@@ -125,7 +150,7 @@ public class UrlPermissionFilter extends AdviceFilter {
             this.nginxPathMatcher = new NginxPathMatcher(newDefs);
 
             // 配置变更后，清空匹配缓存
-            this.matchCache.clear();
+            this.matchCache.invalidateAll();
 
             // 更新本地版本号
             this.currentVersion = pathInfo.getVersion();
@@ -142,6 +167,16 @@ public class UrlPermissionFilter extends AdviceFilter {
 
     @Override
     protected boolean preHandle(ServletRequest request, ServletResponse response) {
+        if (!(request instanceof HttpServletRequest)) {
+            return true;
+        }
+        HttpServletRequest httpRequest = (HttpServletRequest) request;
+        String requestUri = httpRequest.getRequestURI();
+
+        if (this.isExcluded(requestUri)) {
+            return true;
+        }
+
         if (!this.initialized) {
             synchronized (this) {
                 if (!this.initialized) {
@@ -150,19 +185,13 @@ public class UrlPermissionFilter extends AdviceFilter {
             }
         }
 
-        if (!(request instanceof HttpServletRequest)) {
-            return true;
-        }
-        HttpServletRequest httpRequest = (HttpServletRequest) request;
-        String requestUri = httpRequest.getRequestURI();
-
         NginxPathMatcher matcher = this.nginxPathMatcher;
         if (matcher == null) {
             throw new IllegalStateException("UrlPermissionFilter rules are not initialized");
         }
 
         // 尝试从缓存获取匹配结果
-        PathPermissionDef matchDef = this.matchCache.computeIfAbsent(requestUri, uri -> {
+        PathPermissionDef matchDef = this.matchCache.get(requestUri, uri -> {
             PathPermissionDef found = matcher.match(uri);
             return found == null ? NULL_DEF : found;
         });
@@ -200,5 +229,34 @@ public class UrlPermissionFilter extends AdviceFilter {
         }
 
         return true;
+    }
+
+    /**
+     * 判断请求路径是否命中本地排除规则
+     *
+     * @param requestUri 请求URI
+     * @return 是否命中本地排除规则
+     */
+    private boolean isExcluded(String requestUri) {
+        NginxPathMatcher excludeMatcher = this.excludePathMatcher;
+        return excludeMatcher != null && this.excludeMatchCache.get(requestUri,
+                uri -> excludeMatcher.match(uri) != null);
+    }
+
+    /**
+     * 转换本地排除路径定义
+     *
+     * @param paths 路径列表
+     * @return 路径权限定义列表
+     */
+    private List<PathPermissionDef> toPathPermissionDefs(List<String> paths) {
+        List<PathPermissionDef> defs = new ArrayList<>();
+        if (CollectionUtils.isEmpty(paths)) {
+            return defs;
+        }
+        for (String path : paths) {
+            defs.add(new PathPermissionDef().setPath(path));
+        }
+        return defs;
     }
 }
