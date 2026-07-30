@@ -17,6 +17,7 @@ import org.rdlinux.ezsecurity.oauth2.profile.extractor.OAuth2ProfileExtractor;
 import org.rdlinux.ezsecurity.oauth2.profile.extractor.impl.DefaultOAuth2ProfileExtractor;
 import org.rdlinux.ezsecurity.oauth2.service.Oauth2Service;
 import org.rdlinux.luava.http.ConnectPool;
+import org.rdlinux.luava.http.HttpRequestSpec;
 import org.rdlinux.luava.http.HttpRequestUtils;
 
 import java.io.UnsupportedEncodingException;
@@ -150,7 +151,7 @@ public class DefaultOauth2Service implements Oauth2Service {
     protected CloseableHttpResponse sendAccessTokenRequest(String method, String url, Map<String, Object> urlParam,
                                                            Map<String, Object> bodyParam, boolean useFormData,
                                                            Header... headers) {
-        return this.httpRequestUtils.httpRequest(method, url, urlParam, bodyParam, useFormData, headers);
+        return this.sendProfileRequest(method, url, urlParam, bodyParam, useFormData, headers);
     }
 
     @Override
@@ -189,7 +190,16 @@ public class DefaultOauth2Service implements Oauth2Service {
     protected CloseableHttpResponse sendProfileRequest(String method, String url, Map<String, Object> urlParam,
                                                        Map<String, Object> bodyParam, boolean useFormData,
                                                        Header... headers) {
-        return this.httpRequestUtils.httpRequest(method, url, urlParam, bodyParam, useFormData, headers);
+        HttpRequestSpec.Builder builder = HttpRequestSpec.builder(method, url).query(urlParam);
+        if (bodyParam != null) {
+            if (useFormData) {
+                builder.formBody(bodyParam);
+            } else {
+                builder.jsonBody(bodyParam);
+            }
+        }
+        builder.headers(headers);
+        return this.httpRequestUtils.execute(builder.build());
     }
 
     @Override

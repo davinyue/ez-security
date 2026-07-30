@@ -2,6 +2,7 @@ package org.rdlinux.ezsecurity.oauth2.service.impl;
 
 import org.apache.http.HttpEntity;
 import org.apache.http.client.methods.CloseableHttpResponse;
+import org.apache.http.client.methods.HttpGet;
 import org.apache.http.util.EntityUtils;
 import org.rdlinux.ezsecurity.oauth2.accesstoken.AccessTokenRequestScheme;
 import org.rdlinux.ezsecurity.oauth2.accesstoken.OAuth2AccessToken;
@@ -10,6 +11,7 @@ import org.rdlinux.ezsecurity.oauth2.profile.ProfileRequestScheme;
 import org.rdlinux.ezsecurity.oauth2.profile.extractor.impl.QQOAuth2ProfileExtractor;
 import org.rdlinux.ezsecurity.oauth2.profile.impl.QQOauthResource;
 import org.rdlinux.ezsecurity.utils.Assert;
+import org.rdlinux.luava.http.HttpRequestSpec;
 import org.rdlinux.luava.json.JacksonUtils;
 
 import java.io.IOException;
@@ -45,10 +47,11 @@ public class QQOauth2Service extends DefaultOauth2Service {
         urlParam.put("oauth_consumer_key", this.getClientId());
         urlParam.put("openid", openId);
         urlParam.put("format", "json");
-        CloseableHttpResponse response = this.getHttpRequestUtils().getRequest("https://graph.qq.com/user/get_user_info", urlParam);
-        HttpEntity entity = response.getEntity();
         String body;
-        try {
+        try (CloseableHttpResponse response = this.getHttpRequestUtils().execute(HttpRequestSpec
+                .builder(HttpGet.METHOD_NAME, "https://graph.qq.com/user/get_user_info")
+                .query(urlParam).build())) {
+            HttpEntity entity = response.getEntity();
             body = EntityUtils.toString(entity);
             EntityUtils.consume(entity);
         } catch (IOException e) {

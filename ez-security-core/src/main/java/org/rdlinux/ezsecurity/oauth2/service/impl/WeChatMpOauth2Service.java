@@ -4,6 +4,7 @@ import lombok.Data;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.http.client.methods.CloseableHttpResponse;
+import org.apache.http.client.methods.HttpGet;
 import org.apache.http.util.EntityUtils;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.rdlinux.ErrorCodeException;
@@ -13,6 +14,7 @@ import org.rdlinux.ezsecurity.oauth2.profile.extractor.impl.WeChatMpOAuth2Profil
 import org.rdlinux.ezsecurity.oauth2.profile.impl.WeChatMpOauthResource;
 import org.rdlinux.ezsecurity.utils.Assert;
 import org.rdlinux.luava.http.ConnectPool;
+import org.rdlinux.luava.http.HttpRequestSpec;
 import org.rdlinux.luava.http.HttpRequestUtils;
 import org.rdlinux.luava.json.JacksonUtils;
 
@@ -92,7 +94,9 @@ public class WeChatMpOauth2Service extends DefaultOauth2Service {
         param.put("grant_type", "client_credential");
         param.put("appid", this.getClientId());
         param.put("secret", this.getClientSecret());
-        CloseableHttpResponse request = requestUtils.getRequest("https://api.weixin.qq.com/cgi-bin/token", param);
+        CloseableHttpResponse request = requestUtils.execute(HttpRequestSpec.builder(HttpGet.METHOD_NAME,
+                        "https://api.weixin.qq.com/cgi-bin/token")
+                .query(param).build());
         String bodyString;
         try {
             bodyString = EntityUtils.toString(request.getEntity());
@@ -120,8 +124,9 @@ public class WeChatMpOauth2Service extends DefaultOauth2Service {
         Map<String, String> param = new HashMap<>(1);
         param.put("access_token", accessToken);
         param.put("type", "jsapi");
-        CloseableHttpResponse request = this.httpRequestUtils
-                .getRequest("https://api.weixin.qq.com/cgi-bin/ticket/getticket", param);
+        CloseableHttpResponse request = this.httpRequestUtils.execute(HttpRequestSpec.builder(HttpGet.METHOD_NAME,
+                        "https://api.weixin.qq.com/cgi-bin/ticket/getticket")
+                .query(param).build());
         String bodyString;
         try {
             bodyString = EntityUtils.toString(request.getEntity());
