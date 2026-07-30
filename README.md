@@ -21,7 +21,7 @@ ez-security 是一个基于 Apache Shiro 的现代安全框架，旨在为 Sprin
 <dependency>
     <artifactId>ez-security-spring-boot-starter</artifactId>
     <groupId>org.rdlinux</groupId>
-    <version>0.3.9</version>
+    <version>0.4.0</version>
 </dependency>
 ```
 
