@@ -12,6 +12,7 @@ import org.rdlinux.ezsecurity.oauth2.profile.ProfileRequestScheme;
 import org.rdlinux.ezsecurity.oauth2.profile.extractor.impl.WeChatMpOAuth2ProfileExtractor;
 import org.rdlinux.ezsecurity.oauth2.profile.impl.WeChatMpOauthResource;
 import org.rdlinux.ezsecurity.utils.Assert;
+import org.rdlinux.luava.http.ConnectPool;
 import org.rdlinux.luava.http.HttpRequestUtils;
 import org.rdlinux.luava.json.JacksonUtils;
 
@@ -85,7 +86,8 @@ public class WeChatMpOauth2Service extends DefaultOauth2Service {
      * 应该缓存该接口的结果,一天可调用200次
      */
     public WeChatAccessToken getAccessToken() {
-        HttpRequestUtils requestUtils = new HttpRequestUtils();
+        HttpRequestUtils requestUtils = new HttpRequestUtils(new ConnectPool()
+                .setSingleMaxActive(100).setAllMaxActive(200));
         Map<String, String> param = new HashMap<>(3);
         param.put("grant_type", "client_credential");
         param.put("appid", this.getClientId());
@@ -115,11 +117,11 @@ public class WeChatMpOauth2Service extends DefaultOauth2Service {
      * @param accessToken 微信accessToken
      */
     public JsApiTicket getJsApiTicket(String accessToken) {
-        HttpRequestUtils requestUtils = new HttpRequestUtils();
         Map<String, String> param = new HashMap<>(1);
         param.put("access_token", accessToken);
         param.put("type", "jsapi");
-        CloseableHttpResponse request = requestUtils.getRequest("https://api.weixin.qq.com/cgi-bin/ticket/getticket", param);
+        CloseableHttpResponse request = this.httpRequestUtils
+                .getRequest("https://api.weixin.qq.com/cgi-bin/ticket/getticket", param);
         String bodyString;
         try {
             bodyString = EntityUtils.toString(request.getEntity());

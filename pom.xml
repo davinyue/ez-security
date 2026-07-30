@@ -30,7 +30,7 @@
     <groupId>org.rdlinux</groupId>
     <artifactId>ez-security</artifactId>
     <packaging>pom</packaging>
-    <version>0.3.8</version>
+    <version>0.3.9</version>
     <modules>
         <module>ez-security-core</module>
         <module>ez-security-spring-boot-starter</module>
@@ -99,7 +99,7 @@
                 <plugin>
                     <groupId>org.sonatype.central</groupId>
                     <artifactId>central-publishing-maven-plugin</artifactId>
-                    <version>0.7.0</version>
+                    <version>0.8.0</version>
                     <extensions>true</extensions>
                     <configuration>
                         <publishingServerId>central</publishingServerId>

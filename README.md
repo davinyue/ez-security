@@ -17,10 +17,11 @@ ez-security 是一个基于 Apache Shiro 的现代安全框架，旨在为 Sprin
 在你的 Spring Boot 项目的 `pom.xml` 中添加以下依赖：
 
 ```xml
+
 <dependency>
     <artifactId>ez-security-spring-boot-starter</artifactId>
     <groupId>org.rdlinux</groupId>
-    <version>0.3.6</version>
+    <version>0.3.9</version>
 </dependency>
 ```
 
@@ -59,7 +60,7 @@ public class SecurityConfig implements EzSecurityConfigurationAdvice {
     @Bean
     public TokenGenerator tokenGenerator() {
         // 传入 Private Key (需与 AuthClient 使用的 Public Key 配对)
-        return new SignatureJwtTokenGenerator("your-private-key"); 
+        return new SignatureJwtTokenGenerator("your-private-key");
     }
 
     @Bean
@@ -97,8 +98,8 @@ public class SecurityConfig implements EzSecurityConfigurationAdvice {
     @Override
     public ShiroFilterExceptionHandler getShiroFilterExceptionHandler() {
         return (request, response, chain, exception) -> {
-           // 自定义异常响应格式
-           HttpServletUtils.responseJson(request, response, Ret.fail(exception.getMessage()));
+            // 自定义异常响应格式
+            HttpServletUtils.responseJson(request, response, Ret.fail(exception.getMessage()));
         };
     }
 }
@@ -171,14 +172,15 @@ ez-security:
 2. 在配置类中注册：
 
 ```java
+
 @Override
 public List<AuthClient> getClients(List<AuthClient> clients) {
     // 1. 添加标准 JWT 认证
     clients.add(this.userAuthClient());
-    
+
     // 2. 添加自定义 API Key 认证 (支持多种认证方式并存)
     clients.add(new ApiKeyAuthClient("api-key-auth"));
-    
+
     return clients;
 }
 ```

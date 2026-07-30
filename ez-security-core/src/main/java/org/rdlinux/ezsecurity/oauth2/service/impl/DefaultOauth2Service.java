@@ -16,6 +16,7 @@ import org.rdlinux.ezsecurity.oauth2.profile.ProfileRequestScheme;
 import org.rdlinux.ezsecurity.oauth2.profile.extractor.OAuth2ProfileExtractor;
 import org.rdlinux.ezsecurity.oauth2.profile.extractor.impl.DefaultOAuth2ProfileExtractor;
 import org.rdlinux.ezsecurity.oauth2.service.Oauth2Service;
+import org.rdlinux.luava.http.ConnectPool;
 import org.rdlinux.luava.http.HttpRequestUtils;
 
 import java.io.UnsupportedEncodingException;
@@ -27,6 +28,8 @@ import java.util.Set;
 @Getter
 @Setter
 public class DefaultOauth2Service implements Oauth2Service {
+    protected HttpRequestUtils httpRequestUtils = new HttpRequestUtils(new ConnectPool()
+            .setSingleMaxActive(100).setAllMaxActive(200));
     /**
      * key
      */
@@ -75,9 +78,6 @@ public class DefaultOauth2Service implements Oauth2Service {
      * 资源解析
      */
     private OAuth2ProfileExtractor<?> profileExtractor = new DefaultOAuth2ProfileExtractor();
-
-    private HttpRequestUtils httpRequestUtils = new HttpRequestUtils();
-
     private OAuth2AccessTokenExtractor accessTokenExtractor = DefaultOAuth2AccessTokenExtractor.instance();
 
     /**
