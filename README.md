@@ -1,34 +1,30 @@
 # ez-security
 
-ez-security 是一个基于 Apache Shiro 的现代安全框架，旨在为 Spring Boot 应用提供简单、灵活且强大的安全集成方案。它提供了 JWT
-认证、OAuth2 支持、Nginx 风格的路径权限控制以及灵活的过滤器链管理。
+ez-security 基于 Apache Shiro，为 Spring Boot Servlet 应用提供 JWT 认证、OAuth2 登录、Nginx 风格的 URL 权限控制和过滤器链配置。
 
 ## 核心模块
 
-项目包含以下核心模块：
-
-- **ez-security-core**: 核心库，包含认证、授权、过滤器、OAuth2 等实现。
-- **ez-security-spring-boot-starter**: Spring Boot 自动配置模块，简化集成流程。
+- **ez-security-core** 提供认证、授权、过滤器和 OAuth2 实现。
+- **ez-security-spring-boot-starter** 提供 Spring Boot 自动配置。项目以 Java 8 为编译目标，Starter 基于 Spring Boot 2.7.18 和 `javax.servlet`。
 
 ## 快速开始
 
 ### 1. 引入依赖
 
-在你的 Spring Boot 项目的 `pom.xml` 中添加以下依赖：
+在 Spring Boot 项目的 `pom.xml` 中添加依赖。
 
 ```xml
-
 <dependency>
-    <artifactId>ez-security-spring-boot-starter</artifactId>
     <groupId>org.rdlinux</groupId>
-    <version>0.4.2</version>
+    <artifactId>ez-security-spring-boot-starter</artifactId>
+    <version>0.4.3</version>
 </dependency>
 ```
 
 ### 2. 实现配置 Advice
 
-引入依赖后，**必须**创建一个配置类实现 `EzSecurityConfigurationAdvice` 接口。这个接口是框架集成的核心，用于自定义认证行为、Token
-生成策略以及过滤器配置。
+在 Spring 容器中提供一个 `EzSecurityConfigurationAdvice`，通过 `getClients` 注册认证客户端。以下示例使用 Ed25519 签发和校验令牌。
+可用 `Ed25519Utils.genStringKeyPair()` 生成配对密钥，将公钥和私钥分别通过 `APP_JWT_PUBLIC_KEY` 和 `APP_JWT_PRIVATE_KEY` 注入。
 
 ```java
 package com.example.config;
@@ -36,191 +32,169 @@ package com.example.config;
 import org.rdlinux.ezsecurity.constant.AuthConstant;
 import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
 import org.rdlinux.ezsecurity.shiro.security.client.TokenGenerator;
-import org.rdlinux.ezsecurity.shiro.security.client.impl.ezjwt.*;
-import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
-import org.rdlinux.ezsecurity.shiro.security.rootfilter.exception.handler.ShiroFilterExceptionHandler;
+import org.rdlinux.ezsecurity.shiro.security.client.impl.ezjwt.EzJwtAuthClient;
+import org.rdlinux.ezsecurity.shiro.security.client.impl.ezjwt.SignatureJwtProfileCreator;
+import org.rdlinux.ezsecurity.shiro.security.client.impl.ezjwt.SignatureJwtTokenGenerator;
 import org.rdlinux.ezsecurity.spring.boot.autoconfig.EzSecurityConfigurationAdvice;
-import org.rdlinux.luava.servlet.HttpServletUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.stereotype.Component;
 
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
-@Component
 @Configuration
 public class SecurityConfig implements EzSecurityConfigurationAdvice {
+    private final String jwtPublicKey;
 
-    // 1. 配置 Token 生成器 (可选，用于业务登录接口生成凭证)
-    // 注意：TokenGenerator 并非框架必须，它通常与特定的 AuthClient 配合使用。
-    // 例如：如果您使用的是 EzAuthJwtAuthClient (JWT认证)，则需要配置对应的 JwtTokenGenerator 来生成 Token 给前端。
-    @Bean
-    public TokenGenerator tokenGenerator() {
-        // 传入 Private Key (需与 AuthClient 使用的 Public Key 配对)
-        return new SignatureJwtTokenGenerator("your-private-key");
+    public SecurityConfig(@Value("${APP_JWT_PUBLIC_KEY}") String jwtPublicKey) {
+        this.jwtPublicKey = jwtPublicKey;
     }
 
+    // 应用自行签发令牌时，在业务登录接口中注入这个 Bean。
     @Bean
-    public EzJwtProfileCreator jwtProfileCreator() {
-        // 传入 Public Key
-        return new SignatureJwtProfileCreator("your-public-key");
-    }
-
-    // 2. 配置认证客户端 (定义如何获取角色和权限)
-    @Bean
-    public EzAuthJwtAuthClient userAuthClient() {
-        // AuthConstant.USER_AUTH_TYPE = "u"
-        return new EzAuthJwtAuthClient(AuthConstant.USER_AUTH_TYPE, "X-Token", this.jwtProfileCreator()) {
-            @Override
-            public Set<String> getRoles(SubjectProfile profile) {
-                // TODO: 查询数据库返回用户角色
-                return new HashSet<>(Collections.singletonList("user"));
-            }
-
-            @Override
-            public Set<String> getPermissions(SubjectProfile profile) {
-                // TODO: 查询数据库返回用户权限
-                return new HashSet<>();
-            }
-        };
+    public TokenGenerator tokenGenerator(@Value("${APP_JWT_PRIVATE_KEY}") String jwtPrivateKey) {
+        return new SignatureJwtTokenGenerator(jwtPrivateKey);
     }
 
     @Override
     public List<AuthClient> getClients(List<AuthClient> clients) {
-        clients.add(this.userAuthClient());
+        clients.add(new EzJwtAuthClient(AuthConstant.USER_AUTH_TYPE, AuthConstant.USER_AUTH_TOKEN_NAME,
+                new SignatureJwtProfileCreator(this.jwtPublicKey)));
         return clients;
-    }
-
-    // 3. 配置异常处理
-    @Override
-    public ShiroFilterExceptionHandler getShiroFilterExceptionHandler() {
-        return (request, response, chain, exception) -> {
-            // 自定义异常响应格式
-            HttpServletUtils.responseJson(request, response, Ret.fail(exception.getMessage()));
-        };
     }
 }
 ```
 
-## 配置属性详解
+### 3. 签发令牌并保护接口
 
-可以在 `application.yml` 或 `application.properties` 中配置 `ez-security` 的行为：
+业务登录接口校验用户凭据后，调用 `tokenGenerator.generate(3600, new SubjectProfile(userId, AuthConstant.USER_AUTH_TYPE))`
+签发有效期为 3600 秒的令牌。客户端访问受保护接口时，通过 `x-auth-token` 请求头发送令牌。
+需要角色或权限校验时，在认证客户端中覆盖 `getRoles` 和 `getPermissions`。
+
+在 `application.yml` 中为登录接口和受保护接口配置过滤器链。路径按声明顺序匹配，第一条命中的规则生效。
 
 ```yaml
 ez-security:
-  # 登录地址
-  login-url: /api/login
-  # 会话过期时间 (秒)，默认 2小时
-  session-timeout: 7200
-  # 用户授权信息缓存时间 (秒)，默认 120秒
-  cache-timeout: 120
-  # 是否启用 Redis 缓存 (用于分布式 Session)，默认 false
-  enable-redis-cache: false
-  # 自定义缓存前缀
-  cache-prefix: "ez-sec:"
-  # 是否启用 URL 权限拦截器 (高级路径匹配)
-  enable-url-permission-filter: false
-  # 默认认证类型 (当请求未指定认证类型时，默认使用的类型名，如 "u")
-  default-auth-type: u
-  # Filter Chain 定义 (路径 -> 过滤器名)
   filter-chain-definitions:
-    /api/public/**: anon
+    "[/api/login]": anon
+    "[/api/public/**]": anon
+    "[/api/**]": authc
 ```
+
+从 0.4.3 开始，`SignatureJwtTokenGenerator` 签发时除了写入到期时间 `exp`，还会在 `SubjectProfile.attributes` 中写入
+随机标识 `jti`，降低相同载荷重复签发出相同令牌的概率。`SignatureJwtProfileCreator` 校验签名和 `exp`，可继续校验没有 `jti` 的旧令牌。
+
+## 配置属性详解
+
+以下属性可以和快速开始的过滤器链一起配置。
+
+```yaml
+ez-security:
+  # 是否启用 Shiro Session，默认 false
+  session-enabled: false
+  # 会话过期时间，单位秒，默认 7200
+  session-timeout: 7200
+  # Redis 授权信息缓存时间，单位秒，默认 120
+  cache-timeout: 120
+  # 是否启用 Redis 缓存，默认 false
+  redis-cache-enabled: false
+  # 自定义缓存前缀，可省略
+  cache-prefix: "ez-sec:"
+  # 是否启用 URL 权限过滤器，默认 false
+  url-permission-filter-enabled: false
+  # 默认认证类型，必须与已注册客户端的认证类型一致
+  default-auth-type: EZ_JWT_USER
+```
+
+启用 `redis-cache-enabled` 时，应用需提供名为 `redisTemplate` 且已配置连接工厂的 Bean。
+同时启用 `session-enabled` 可将 Session 存入 Redis。使用 OAuth2 客户端时，启用 Redis 缓存也会将 OAuth2 `state` 切换为 Redis 存储。
+需要设置登录跳转地址时，可在 `EzJwtAuthClient` 等客户端上调用 `setAuthUrl`。
+
+### 从 0.4.2 升级到 0.4.3
+
+在应用配置中替换以下 `ez-security` 属性。三个开关的默认值均为 `false`，保留旧键会导致对应开关使用默认值。
+
+| 0.4.2 | 0.4.3 |
+| --- | --- |
+| `enable-session` | `session-enabled` |
+| `enable-redis-cache` | `redis-cache-enabled` |
+| `enable-url-permission-filter` | `url-permission-filter-enabled` |
 
 ## 核心过滤器
 
-框架内置了多个强大的过滤器，您可以直接在 `Config` 中通过 `getBean` 获取使用：
+在 `ez-security.filter-chain-definitions` 中填写过滤器名称，可用逗号连接多个过滤器。
 
-| 过滤器名称                 | 类名                    | 描述                |
-|:----------------------|:----------------------|:------------------|
-| `corsFilter`          | `CorsFilter`          | 处理跨域请求 (CORS)     |
-| `loginFilter`         | `LoginFilter`         | 处理登录请求            |
-| `logoutFilter`        | `LogoutFilter`        | 处理登出请求            |
-| `urlPermissionFilter` | `UrlPermissionFilter` | Nginx 风格的高级路径权限控制 |
-| `redirectionFilter`   | `RedirectionFilter`   | 处理重定向逻辑           |
+| 过滤器名称 | 类名 | 用途 |
+| --- | --- | --- |
+| `anon` | `AnonymousFilter` | 允许匿名访问 |
+| `authc` | `CustomFormAuthenticationFilter` | 要求身份认证 |
+| `roles` | `CunstomRolesAuthorizationFilter` | 校验角色 |
+| `perms` | `CustomPermissionsAuthorizationFilter` | 校验权限 |
+| `cors` | `CorsFilter` | 处理跨域请求 |
+| `login` | `LoginFilter` | 获取当前认证客户端的登录地址，再按请求类型返回地址或重定向 |
+| `logout` | `LogoutFilter` | 登出当前主体 |
+| `urlPermissionFilter` | `UrlPermissionFilter` | 启用后按 Nginx 风格的路径规则校验权限 |
+| `redirection` | `RedirectionFilter` | 按 `ez-security.redirections` 处理重定向 |
 
 ## 认证客户端 (AuthClient) 详解
 
-`AuthClient` 是框架中负责执行具体认证逻辑的核心组件。ez-security 的设计理念是**支持多端多方式认证**，因此您可以在
-`EzSecurityConfigurationAdvice` 中注册多个 `AuthClient`，它们会按顺序尝试认证请求。
+`AuthClient` 负责从请求解析身份、提供登录地址和查询角色权限。通过 `EzSecurityConfigurationAdvice.getClients` 可以注册多个客户端。
+Starter 按 `getOrder()` 的返回值从小到大排序，`ClientHolder` 为每个请求选出一个客户端。
 
 ### 内置客户端列表
 
-框架内置了以下常用实现，可以直接开箱使用：
-
-| 类名                            | 描述                                                                        | 适用场景                        |
-|:------------------------------|:--------------------------------------------------------------------------|:----------------------------|
-| **`EzAuthJwtAuthClient`**     | **(核心)** 专为 JWT 设计的认证客户端。支持从 Header、Cookie、URL 参数中提取 Token，并验证 JWT 签名/解密。 | 绝大多数 Web/App 应用的标准 JWT 认证。  |
-| **`EzJwtAuthClient`**         | `EzAuthJwtAuthClient` 的简化版本，仅包含基础 JWT 逻辑。                                 | 不需要复杂 OAuth2 集成的纯 JWT 场景。   |
-| **`HeaderParamCookieClient`** | **(通用)** 提供了从请求头、参数或 Cookie 中提取凭证的通用逻辑。                                   | 作为自定义客户端的父类使用，也可直接使用。       |
-| **`HeaderClient`**            | 仅从 Http Header 中提取凭证。                                                     | 纯 Header 认证场景 (如 API Key)。  |
-| **`CookieClient`**            | 仅从 Cookie 中提取凭证。                                                          | 纯 Cookie 认证场景 (如传统 Web 应用)。 |
-| **`ParamClient`**             | 仅从 URL 参数中提取凭证。                                                           | 纯参数认证场景 (如一次性 Token)。       |
-| **`EzAuthOauth2Client`**      | 集成了 EzAuth 服务的 OAuth2 客户端。                                                | 使用 EzAuth 作为统一认证中心的场景。      |
+| 类名 | 用途 |
+| --- | --- |
+| `EzJwtAuthClient` | 按请求头、请求参数、Cookie 的顺序查找令牌，并交给 `EzJwtProfileCreator` 验签或解密 |
+| `EzAuthJwtAuthClient` | 支持相同的凭证来源，可委托 `EzAuthOauth2Client` 生成登录地址 |
+| `HeaderParamCookieClient` | 从请求头、请求参数或 Cookie 提取凭证，交给自定义的 `ProfileCreator` 解析 |
+| `HeaderClient` | 仅从请求头提取凭证 |
+| `CookieClient` | 仅从 Cookie 提取凭证 |
+| `ParamClient` | 仅从请求参数提取凭证 |
+| `EzAuthOauth2Client` | 对接 EzAuth 的 OAuth2 认证 |
 
 ### 自定义认证支持
 
-如果内置客户端无法满足需求（例如需要支持较旧的 Session 认证、特殊的硬件 Key 认证等），您可以通过实现 `AuthClient` 接口或继承
-`HeaderParamCookieClient` 来扩展。
-
-**扩展步骤：**
-
-1. 定义自定义 Client (例如 `ApiKeyAuthClient`)。
-2. 在配置类中注册：
-
-```java
-
-@Override
-public List<AuthClient> getClients(List<AuthClient> clients) {
-    // 1. 添加标准 JWT 认证
-    clients.add(this.userAuthClient());
-
-    // 2. 添加自定义 API Key 认证 (支持多种认证方式并存)
-    clients.add(new ApiKeyAuthClient("api-key-auth"));
-
-    return clients;
-}
-```
+可以实现 `AuthClient` 或继承 `HeaderParamCookieClient` 扩展认证逻辑，再将客户端加入 `getClients` 返回的列表。
+可通过 `EzSecurityConfigurationAdvice.getShiroFilterExceptionHandler()` 自定义过滤器异常响应。
 
 ### AuthClient 匹配逻辑
 
-系统在处理请求时，会通过 `ClientHolder` 按照以下优先级顺序确定当前请求使用的 `AuthClient`：
+`ClientHolder` 按以下顺序选择客户端。
 
-1. **按名称匹配**：遍历注册的所有 Client，检查请求是否携带了明确的认证类型标识 (如 URL 参数 `authType=u`)，且该 Client
-   声明支持该类型。
-2. **默认 Client 令牌匹配**：检查**默认 Client** 是否能识别当前请求的 Token (如 Header 或 Cookie 中存在对应 Token)。
-3. **按令牌匹配**：遍历注册的所有 Client，检查是否有 Client 能识别当前请求的 Token。
-4. **兜底**：如果以上均不匹配，强制使用**默认 Client**。
+1. 按认证类型匹配，例如请求参数 `authType=EZ_JWT_USER`。
+2. 检查默认客户端能否提取当前请求的凭证。
+3. 按注册客户端的优先级选取第一个能提取凭证的客户端。
+4. 使用默认客户端。`default-auth-type` 省略时使用 `EZ_JWT_USER`，启动时必须有对应的客户端。
 
-> **提示**：建议将最常用的认证方式配置为默认 Client (`default-auth-type`)，以减少遍历开销。
+业务已持有可信 `SubjectProfile` 时，可调用 `SubjectUtils.loginByProfile(profile)` 为当前 Shiro `Subject` 重新登录。
+该方法直接执行 Shiro 登出和登录，跳过 `AuthClient` 的登录回调。
 
 ## 高级特性
 
 ### 1. Nginx 风格路径权限控制 (`UrlPermissionFilter`)
 
-`UrlPermissionFilter` 允许你使用类似 Nginx 的规则来定义路径权限。这比传统的 AntPathMatcher 更强大且符合运维习惯。
-
-**启用方式**：
-
-1. 设置 `ez-security.enable-url-permission-filter: true`。
-2. 实现 `PathPermissionProvider` 接口并注入 Bean。
-
-**PathPermissionProvider** 需要返回包含匹配规则的 `PathPermissionDef`：
+启用 `ez-security.url-permission-filter-enabled` 后，通过 `EzSecurityConfigurationAdvice.getPathPermissionProvider()` 提供规则。
+`PathPermissionProvider.getPathInfo()` 返回包含版本号和 `PathPermissionDef` 列表的 `PathPermissionInfo`。动态更新规则时也要更新版本号。
+每条规则设置 `needLogin: true` 后才会校验登录状态和权限。权限列表非空时，满足其中任意一个权限即可访问。
 
 - **精确匹配 (`=`)**
-- **前缀精确匹配 (`^~`)**
-- **正则匹配 (`~`, `~*`)**
+- **优先前缀匹配 (`^~`)**
+- **正则匹配 (`~` 区分大小写，`~*` 忽略大小写)**
 - **普通前缀匹配**
+
+Starter 会把 `urlPermissionFilter` 附加到没有 `anon` 的已配置过滤器链。过滤器链为空时，会为 `/**` 添加该过滤器。
+可用 `url-permission-filter-exclude-paths` 跳过 URL 权限校验，链中的其他过滤器仍会执行。
+
+```yaml
+ez-security:
+  url-permission-filter-enabled: true
+  url-permission-filter-exclude-paths:
+    - "= /health"
+    - "^~ /assets/"
+```
 
 ### 2. OAuth2 支持
 
-`ez-security-core` 提供了完整的 OAuth2 客户端支持，开箱即用：
-
-- **微信 (WeChat)**: 公众号、小程序、开放平台
-- **QQ**: 互联登录
-- **支付宝 (AliPay)**
-
-你可以直接使用 `OAuth2AccessTokenExtractor` 和 `OAuth2ProfileExtractor` 来处理第三方登录流程。
+`ez-security-core` 提供微信（公众号、小程序、开放平台）、QQ、支付宝和 EzAuth 的 OAuth2 实现。
+可以用 `OAuth2AccessTokenExtractor` 和 `OAuth2ProfileExtractor` 扩展令牌和用户资料的解析。
