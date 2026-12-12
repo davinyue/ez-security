@@ -29,7 +29,7 @@ public class EzSecurityAutoConfigurationTest {
     @Test
     public void shouldFailFastWhenRedisCacheEnabledWithoutRedisTemplate() {
         EzSecurityProperties properties = new EzSecurityProperties();
-        properties.setEnableRedisCache(true);
+        properties.setRedisCacheEnabled(true);
 
         EzSecurityAutoConfiguration autoConfiguration = new EzSecurityAutoConfiguration(properties);
         DefaultListableBeanFactory beanFactory = new DefaultListableBeanFactory();
@@ -48,7 +48,7 @@ public class EzSecurityAutoConfigurationTest {
     @Test
     public void shouldFailFastWhenUrlPermissionFilterEnabledWithoutPathPermissionProvider() {
         EzSecurityProperties properties = new EzSecurityProperties();
-        properties.setEnableUrlPermissionFilter(true);
+        properties.setUrlPermissionFilterEnabled(true);
 
         EzSecurityAutoConfiguration autoConfiguration = new EzSecurityAutoConfiguration(properties);
         DefaultListableBeanFactory beanFactory = new DefaultListableBeanFactory();
@@ -72,7 +72,7 @@ public class EzSecurityAutoConfigurationTest {
     @Test
     public void shouldUseRedisOauth2StateStoreWhenRedisCacheEnabled() throws Exception {
         EzSecurityProperties properties = new EzSecurityProperties();
-        properties.setEnableRedisCache(true);
+        properties.setRedisCacheEnabled(true);
         Oauth2Client oauth2Client = EzSecurityAutoConfigurationTest.oauth2Client();
         EzSecurityAutoConfiguration autoConfiguration = new EzSecurityAutoConfiguration(properties);
         DefaultListableBeanFactory beanFactory = new DefaultListableBeanFactory();

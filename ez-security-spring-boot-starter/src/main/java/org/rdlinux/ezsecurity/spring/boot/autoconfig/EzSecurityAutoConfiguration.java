@@ -1,18 +1,6 @@
 package org.rdlinux.ezsecurity.spring.boot.autoconfig;
 
-import java.io.Serializable;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.stream.Collectors;
-
-import javax.annotation.PostConstruct;
-import javax.servlet.Filter;
-
+import lombok.extern.slf4j.Slf4j;
 import org.apache.shiro.SecurityUtils;
 import org.apache.shiro.mgt.DefaultSessionStorageEvaluator;
 import org.apache.shiro.mgt.DefaultSubjectDAO;
@@ -34,25 +22,13 @@ import org.rdlinux.ezsecurity.shiro.security.client.ClientHolder;
 import org.rdlinux.ezsecurity.shiro.security.client.impl.ezjwt.EzAuthJwtAuthClient;
 import org.rdlinux.ezsecurity.shiro.security.client.impl.oauth2.Oauth2Client;
 import org.rdlinux.ezsecurity.shiro.security.client.impl.oauth2.state.RedisOauth2StateStore;
-import org.rdlinux.ezsecurity.shiro.security.filter.CorsFilter;
-import org.rdlinux.ezsecurity.shiro.security.filter.CunstomRolesAuthorizationFilter;
-import org.rdlinux.ezsecurity.shiro.security.filter.CustomFormAuthenticationFilter;
-import org.rdlinux.ezsecurity.shiro.security.filter.CustomPermissionsAuthorizationFilter;
-import org.rdlinux.ezsecurity.shiro.security.filter.HeartbeatRequestFilter;
-import org.rdlinux.ezsecurity.shiro.security.filter.IsAuthenticationFilter;
-import org.rdlinux.ezsecurity.shiro.security.filter.LoginFilter;
-import org.rdlinux.ezsecurity.shiro.security.filter.LogoutFilter;
-import org.rdlinux.ezsecurity.shiro.security.filter.RedirectionFilter;
+import org.rdlinux.ezsecurity.shiro.security.filter.*;
 import org.rdlinux.ezsecurity.shiro.security.filter.urlp.PathPermissionProvider;
 import org.rdlinux.ezsecurity.shiro.security.filter.urlp.UrlPermissionFilter;
 import org.rdlinux.ezsecurity.shiro.security.interceptor.CustomAuthorizationAttributeSourceAdvisor;
 import org.rdlinux.ezsecurity.shiro.security.realm.SecurityRealm;
 import org.rdlinux.ezsecurity.shiro.security.rootfilter.secutirylogic.impl.DefaultSecurityLogic;
-import org.rdlinux.ezsecurity.shiro.security.session.DefaultSessionKeyStore;
-import org.rdlinux.ezsecurity.shiro.security.session.RedisSessionKeyStore;
-import org.rdlinux.ezsecurity.shiro.security.session.SecurityShiroRedisSessionDAO;
-import org.rdlinux.ezsecurity.shiro.security.session.SecurityWebSessionManager;
-import org.rdlinux.ezsecurity.shiro.security.session.SessionKeyStore;
+import org.rdlinux.ezsecurity.shiro.security.session.*;
 import org.rdlinux.ezsecurity.shiro.spring.ShiroFilterFactoryBean;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.BeanFactory;
@@ -69,11 +45,15 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 import org.springframework.lang.NonNull;
 
-import lombok.extern.slf4j.Slf4j;
+import javax.annotation.PostConstruct;
+import javax.servlet.Filter;
+import java.io.Serializable;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Configuration
-@ConditionalOnClass({ EzSecurityProperties.class })
+@ConditionalOnClass({EzSecurityProperties.class})
 @EnableConfigurationProperties(EzSecurityProperties.class)
 public class EzSecurityAutoConfiguration implements BeanFactoryAware {
     private final EzSecurityProperties ezSecurityProperties;
@@ -153,9 +133,9 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
     /**
      * 初始化RedisTemplate
      */
-    @SuppressWarnings({ "rawtypes" })
+    @SuppressWarnings({"rawtypes"})
     public void initRedisTemplate() {
-        if (!this.ezSecurityProperties.isEnableRedisCache()) {
+        if (!this.ezSecurityProperties.isRedisCacheEnabled()) {
             return;
         }
         if (!this.beanFactory.containsBean("redisTemplate")) {
@@ -188,7 +168,7 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
      * @param clients 认证客户端列表
      */
     private void configureOauth2StateStore(List<AuthClient> clients) {
-        if (!this.ezSecurityProperties.isEnableRedisCache() || clients == null) {
+        if (!this.ezSecurityProperties.isRedisCacheEnabled() || clients == null) {
             return;
         }
         for (AuthClient client : clients) {
@@ -221,7 +201,7 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
      */
     @Bean
     public SessionKeyStore sessionKeyStore() {
-        if (this.ezSecurityProperties.isEnableRedisCache()) {
+        if (this.ezSecurityProperties.isRedisCacheEnabled()) {
             return new RedisSessionKeyStore(this.redisTemplate);
         } else {
             return new DefaultSessionKeyStore(this.ezSecurityProperties.getSessionTimeout() * 1000);
@@ -261,9 +241,9 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
     public SessionManager shiroSessionManage() {
         SecurityWebSessionManager shiroSessionManage = new SecurityWebSessionManager(this.sessionKeyStore(),
                 this.clientHolder());
-        shiroSessionManage.setEnableSession(this.ezSecurityProperties.getEnableSession());
+        shiroSessionManage.setEnableSession(this.ezSecurityProperties.getSessionEnabled());
         // 设置redisSessionDAO
-        if (this.ezSecurityProperties.isEnableRedisCache()) {
+        if (this.ezSecurityProperties.isRedisCacheEnabled()) {
             shiroSessionManage.setSessionDAO(new SecurityShiroRedisSessionDAO(this.redisTemplate,
                     this.sessionKeyStore(), this.ezSecurityProperties.getCachePrefix()));
         }
@@ -272,12 +252,12 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         sessionIdCookie.setName(this.ezSecurityProperties.getSessionIdName());
         sessionIdCookie.setPath("/");
         // 启用session并且使用redis, redis有ttl
-        if (this.ezSecurityProperties.getEnableSession() && this.ezSecurityProperties.isEnableRedisCache()) {
+        if (this.ezSecurityProperties.getSessionEnabled() && this.ezSecurityProperties.isRedisCacheEnabled()) {
             // 关闭检查session是否过期
             shiroSessionManage.setSessionValidationSchedulerEnabled(false);
         }
         // 禁用session
-        else if (!this.ezSecurityProperties.getEnableSession()) {
+        else if (!this.ezSecurityProperties.getSessionEnabled()) {
             // 关闭检查session是否过期
             shiroSessionManage.setSessionValidationSchedulerEnabled(false);
         }
@@ -297,7 +277,7 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         // 设置shrio会话管理
         securityManager.setSessionManager(this.shiroSessionManage());
         // 设置shrio缓存管理
-        if (this.ezSecurityProperties.isEnableRedisCache()) {
+        if (this.ezSecurityProperties.isRedisCacheEnabled()) {
             securityManager.setCacheManager(new ShiroRedisCacheManager(this.redisTemplate,
                     this.ezSecurityProperties.getCacheTimeout() * 1000));
         }
@@ -307,7 +287,7 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
             public Subject createSubject(final SubjectContext context) {
                 // 是否创建session
                 context.setSessionCreationEnabled(EzSecurityAutoConfiguration.this.ezSecurityProperties
-                        .getEnableSession());
+                        .getSessionEnabled());
                 return super.createSubject(context);
             }
         });
@@ -316,7 +296,7 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         DefaultSessionStorageEvaluator sessionStorageEvaluator = (DefaultSessionStorageEvaluator) subjectDAO
                 .getSessionStorageEvaluator();
         // 是否启用session存储
-        sessionStorageEvaluator.setSessionStorageEnabled(this.ezSecurityProperties.getEnableSession());
+        sessionStorageEvaluator.setSessionStorageEnabled(this.ezSecurityProperties.getSessionEnabled());
         return securityManager;
     }
 
@@ -331,7 +311,7 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         return authorizationAttributeSourceAdvisor;
     }
 
-    @SuppressWarnings({ "unchecked", "rawtypes" })
+    @SuppressWarnings({"unchecked", "rawtypes"})
     @Bean
     public FilterRegistrationBean delegatingFilterProxy(SecurityManager securityManager) {
         ShiroFilterFactoryBean shiroFilterFactoryBean = new ShiroFilterFactoryBean();
@@ -341,7 +321,7 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         // 设置shiro security管理器
         shiroFilterFactoryBean.setSecurityManager(securityManager);
         DefaultSecurityLogic securityLogic = new DefaultSecurityLogic();
-        securityLogic.setEnableSession(this.ezSecurityProperties.getEnableSession());
+        securityLogic.setEnableSession(this.ezSecurityProperties.getSessionEnabled());
         securityLogic.setClientHolder(this.clientHolder());
         securityLogic.setSessionKeyStore(this.sessionKeyStore());
         shiroFilterFactoryBean.setSecurityLogic(securityLogic);
@@ -359,7 +339,7 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
         filters.put(AuthConstant.DEFAULT_ROLE_FILTER_NAME, new CunstomRolesAuthorizationFilter());
         filters.put(AuthConstant.DEFAULT_PERMISSION_FILTER_NAME, new CustomPermissionsAuthorizationFilter());
         filters.put(IsAuthenticationFilter.NAME, new IsAuthenticationFilter());
-        if (this.ezSecurityProperties.isEnableUrlPermissionFilter()) {
+        if (this.ezSecurityProperties.isUrlPermissionFilterEnabled()) {
             PathPermissionProvider pathPermissionProvider = this.getConfigurationAdvice().getPathPermissionProvider();
             if (pathPermissionProvider == null) {
                 throw new IllegalStateException("ez-security.enable-url-permission-filter requires "
@@ -391,7 +371,7 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
      * 初始化拦截器链定义
      */
     private Map<String, String> initFilterChainDefinitions(Map<String, String> filterChainDefinitions) {
-        if (!this.ezSecurityProperties.isEnableUrlPermissionFilter()) {
+        if (!this.ezSecurityProperties.isUrlPermissionFilterEnabled()) {
             return filterChainDefinitions;
         }
         if (filterChainDefinitions == null) {

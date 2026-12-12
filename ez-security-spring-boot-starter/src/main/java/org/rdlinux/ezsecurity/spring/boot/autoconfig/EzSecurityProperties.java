@@ -28,11 +28,11 @@ public class EzSecurityProperties {
     /**
      * 是否启用session
      */
-    private Boolean enableSession = false;
+    private Boolean sessionEnabled = false;
     /**
      * 启用redis缓存shiro信息,可实现分布式session共享
      */
-    private boolean enableRedisCache = false;
+    private boolean redisCacheEnabled = false;
     /**
      * 重定向配置,需要配置重定向拦截器（redirection）,否则不生效
      */
@@ -72,7 +72,7 @@ public class EzSecurityProperties {
     /**
      * 启用url权限拦截器
      */
-    private boolean enableUrlPermissionFilter = false;
+    private boolean urlPermissionFilterEnabled = false;
     /**
      * url权限拦截器排除路径列表, 支持 Nginx 风格路径规则
      */

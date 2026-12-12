@@ -30,7 +30,7 @@
     <groupId>org.rdlinux</groupId>
     <artifactId>ez-security</artifactId>
     <packaging>pom</packaging>
-    <version>0.4.2</version>
+    <version>0.4.3</version>
     <modules>
         <module>ez-security-core</module>
         <module>ez-security-spring-boot-starter</module>

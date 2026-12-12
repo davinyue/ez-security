@@ -11,6 +11,8 @@ import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
 import org.rdlinux.ezsecurity.shiro.utils.Ed25519Utils;
 import org.rdlinux.ezsecurity.shiro.utils.UrlBase64Utils;
 
+import java.util.concurrent.ThreadLocalRandom;
+
 public class SignatureJwtTokenGenerator implements TokenGenerator {
     /**
      * 分隔符
@@ -24,6 +26,10 @@ public class SignatureJwtTokenGenerator implements TokenGenerator {
      * 过期key
      */
     public static final String EXPIRATION_KEY = "exp";
+    /**
+     * 令牌唯一标识声明键，用于避免确定性签名算法在同一秒内生成重复令牌。
+     */
+    public static final String TOKEN_ID_CLAIM = "jti";
     /**
      * 对象序列化器
      */
@@ -53,6 +59,9 @@ public class SignatureJwtTokenGenerator implements TokenGenerator {
     @Override
     public String generate(long expiresIn, SubjectProfile profile) {
         profile.getAttributes().put(EXPIRATION_KEY, System.currentTimeMillis() / 1000 + expiresIn);
+        // 加一个最长 7 位的随机值（例如 "1z141z3"），单用户同秒内碰撞概率可忽略
+        profile.getAttributes().put(TOKEN_ID_CLAIM, Integer.toUnsignedString(ThreadLocalRandom.current().nextInt(),
+                36));
         String payload;
         try {
             payload = this.objectMapper.writeValueAsString(profile);
