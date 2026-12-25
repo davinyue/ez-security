@@ -15,6 +15,8 @@ import javax.annotation.PreDestroy;
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
 import javax.servlet.http.HttpServletRequest;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
@@ -22,7 +24,14 @@ import java.util.*;
  */
 @Slf4j
 public class UrlPermissionFilter extends AdviceFilter {
+    /**
+     * URL 权限过滤器在 Shiro 过滤链中的名称
+     */
     public static final String NAME = "urlPermissionFilter";
+    /**
+     * 过滤链中用于跳过 URL 权限过滤器的配置指令名称
+     */
+    public static final String EXCLUDE_DIRECTIVE = "noUrlp";
 
     private final PathPermissionProvider pathPermissionProvider;
     /**
@@ -111,7 +120,7 @@ public class UrlPermissionFilter extends AdviceFilter {
                 try {
                     UrlPermissionFilter.this.refreshDefs();
                 } catch (RuntimeException e) {
-                    log.error("Failed to refresh UrlPermissionFilter rules", e);
+                    UrlPermissionFilter.log.error("Failed to refresh UrlPermissionFilter rules", e);
                 }
             }
         }, 60000, 60000);
@@ -171,7 +180,7 @@ public class UrlPermissionFilter extends AdviceFilter {
             return true;
         }
         HttpServletRequest httpRequest = (HttpServletRequest) request;
-        String requestUri = httpRequest.getRequestURI();
+        String requestUri = this.resolveRequestPath(httpRequest);
 
         if (this.isExcluded(requestUri)) {
             return true;
@@ -202,7 +211,7 @@ public class UrlPermissionFilter extends AdviceFilter {
         }
 
         // 需要登录校验
-        if (matchDef.isNeedLogin()) {
+        if (matchDef != null && matchDef.isNeedLogin()) {
             Subject subject = SubjectUtils.getSessionSubject();
             if (!subject.isAuthenticated()) {
                 ErrorConstantHolder errorConstantHolder = EzSecurityContent.getErrorConstantHolder();
@@ -232,6 +241,139 @@ public class UrlPermissionFilter extends AdviceFilter {
     }
 
     /**
+     * 解析并规范化当前请求的应用内路径，剥离上下文路径、路径参数并拦截非法路径穿越
+     *
+     * @param httpRequest HTTP 请求对象
+     * @return 规范化后的应用内请求路径
+     */
+    private String resolveRequestPath(HttpServletRequest httpRequest) {
+        String rawUri = httpRequest.getRequestURI();
+        if (rawUri == null || rawUri.isEmpty()) {
+            return "";
+        }
+        String normalizedUri = this.normalizeRequestPath(rawUri);
+        return this.stripContextPath(normalizedUri, httpRequest.getContextPath());
+    }
+
+    /**
+     * 对原始 URI 执行安全规范化，直接拒绝含 {@code ..} 路径段、编码分隔符、反斜杠或空字符的请求
+     *
+     * @param rawUri 原始请求 URI
+     * @return 规范化后的请求路径
+     */
+    private String normalizeRequestPath(String rawUri) {
+        String lowerRawUri = rawUri.toLowerCase(Locale.ROOT);
+        if (lowerRawUri.contains("%2f") || lowerRawUri.contains("%5c") || lowerRawUri.contains("%00")
+                || rawUri.indexOf('\\') >= 0 || rawUri.indexOf('\0') >= 0) {
+            throw this.unAuthorizedException();
+        }
+        String[] rawSegments = rawUri.split("/", -1);
+        List<String> segments = new ArrayList<>();
+        boolean hasTrailingSlash = false;
+        for (int i = 0; i < rawSegments.length; i++) {
+            String rawSegment = rawSegments[i];
+            int semicolonIndex = rawSegment.indexOf(';');
+            String cleanSegment = semicolonIndex >= 0 ? rawSegment.substring(0, semicolonIndex) : rawSegment;
+            if (i == rawSegments.length - 1) {
+                hasTrailingSlash = cleanSegment.isEmpty();
+            }
+            if (cleanSegment.isEmpty()) {
+                continue;
+            }
+            String decodedSegment = this.decodePathSegment(cleanSegment);
+            if (decodedSegment.indexOf('/') >= 0 || decodedSegment.indexOf('\\') >= 0
+                    || decodedSegment.indexOf('\0') >= 0 || "..".equals(decodedSegment)) {
+                throw this.unAuthorizedException();
+            }
+            if (".".equals(decodedSegment)) {
+                continue;
+            }
+            segments.add(decodedSegment);
+        }
+        if (segments.isEmpty()) {
+            return "/";
+        }
+        StringBuilder normalized = new StringBuilder();
+        for (String segment : segments) {
+            normalized.append('/').append(segment);
+        }
+        if (hasTrailingSlash) {
+            normalized.append('/');
+        }
+        return normalized.toString();
+    }
+
+    /**
+     * 按 RFC 3986 对单个路径段执行 UTF-8 百分比解码，保留 {@code +} 字面量
+     *
+     * @param segment 单个路径段
+     * @return 解码后的路径段
+     */
+    private String decodePathSegment(String segment) {
+        if (segment.indexOf('%') < 0) {
+            return segment;
+        }
+        byte[] sourceBytes = segment.getBytes(StandardCharsets.UTF_8);
+        ByteArrayOutputStream output = new ByteArrayOutputStream(sourceBytes.length);
+        for (int i = 0; i < sourceBytes.length; i++) {
+            byte current = sourceBytes[i];
+            if (current == '%') {
+                if (i + 2 >= sourceBytes.length) {
+                    throw this.unAuthorizedException();
+                }
+                int high = Character.digit(sourceBytes[i + 1] & 0xFF, 16);
+                int low = Character.digit(sourceBytes[i + 2] & 0xFF, 16);
+                if (high < 0 || low < 0) {
+                    throw this.unAuthorizedException();
+                }
+                output.write((high << 4) + low);
+                i += 2;
+            } else {
+                output.write(current);
+            }
+        }
+        return new String(output.toByteArray(), StandardCharsets.UTF_8);
+    }
+
+    /**
+     * 剥离规范化路径中的上下文路径前缀，若路径越出上下文范围则拒绝访问
+     *
+     * @param normalizedUri 已规范化的完整请求路径
+     * @param contextPath   应用上下文路径
+     * @return 应用内相对请求路径
+     */
+    private String stripContextPath(String normalizedUri, String contextPath) {
+        if (contextPath == null || contextPath.isEmpty() || "/".equals(contextPath)) {
+            return normalizedUri;
+        }
+        String normalizedContextPath = this.normalizeRequestPath(contextPath);
+        if ("/".equals(normalizedContextPath)) {
+            return normalizedUri;
+        }
+        if (normalizedContextPath.endsWith("/")) {
+            normalizedContextPath = normalizedContextPath.substring(0, normalizedContextPath.length() - 1);
+        }
+        if (normalizedUri.equals(normalizedContextPath)) {
+            return "/";
+        }
+        if (normalizedUri.startsWith(normalizedContextPath + "/")) {
+            return normalizedUri.substring(normalizedContextPath.length());
+        }
+        throw this.unAuthorizedException();
+    }
+
+    /**
+     * 构造未授权错误异常
+     *
+     * @return 未授权异常对象
+     */
+    private ErrorCodeException unAuthorizedException() {
+        ErrorConstantHolder errorConstantHolder = EzSecurityContent.getErrorConstantHolder();
+        return new ErrorCodeException(errorConstantHolder.getUnAuthorized(),
+                errorConstantHolder.getErrorMsg(errorConstantHolder.getUnAuthorized()));
+    }
+
+    /**
      * 判断请求路径是否命中本地排除规则
      *
      * @param requestUri 请求URI
@@ -239,8 +381,8 @@ public class UrlPermissionFilter extends AdviceFilter {
      */
     private boolean isExcluded(String requestUri) {
         NginxPathMatcher excludeMatcher = this.excludePathMatcher;
-        return excludeMatcher != null && this.excludeMatchCache.get(requestUri,
-                uri -> excludeMatcher.match(uri) != null);
+        return excludeMatcher != null && Boolean.TRUE.equals(this.excludeMatchCache.get(requestUri,
+                uri -> excludeMatcher.match(uri) != null));
     }
 
     /**

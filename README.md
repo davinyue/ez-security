@@ -17,7 +17,7 @@ ez-security 基于 Apache Shiro，为 Spring Boot Servlet 应用提供 JWT 认�
 <dependency>
     <groupId>org.rdlinux</groupId>
     <artifactId>ez-security-spring-boot-starter</artifactId>
-    <version>0.4.3</version>
+    <version>0.4.4</version>
 </dependency>
 ```
 
@@ -120,6 +120,11 @@ ez-security:
 | `enable-redis-cache` | `redis-cache-enabled` |
 | `enable-url-permission-filter` | `url-permission-filter-enabled` |
 
+### 0.4.4 更新说明
+
+- `filter-chain-definitions` 新增 `noUrlp` 指令，用于在构建过滤链阶段直接排除 `urlPermissionFilter`（无论 `url-permission-filter-enabled` 开启或关闭都会自动剥离，避免 Shiro 启动报未知过滤器错误；单独配置 `noUrlp` 时自动兜底为 `anon`）。
+- `UrlPermissionFilter` 在排除匹配与动态路由规则匹配前，统一对请求路径做规范化（折叠重复斜杠与 `.`、按路径段剥离 `;` 参数、按 RFC 3986 解码路径段、剥离 `contextPath`），并直接拒绝含 `..`、`%2f`、`%5c`、`\`、空字符或越出 `contextPath` 的请求，防止路径变形绕过。
+
 ## 核心过滤器
 
 在 `ez-security.filter-chain-definitions` 中填写过滤器名称，可用逗号连接多个过滤器。
@@ -134,6 +139,7 @@ ez-security:
 | `login` | `LoginFilter` | 获取当前认证客户端的登录地址，再按请求类型返回地址或重定向 |
 | `logout` | `LogoutFilter` | 登出当前主体 |
 | `urlPermissionFilter` | `UrlPermissionFilter` | 启用后按 Nginx 风格的路径规则校验权限 |
+| `noUrlp` | （配置指令，非运行期 Filter） | 标记当前路径在构建过滤链时跳过挂载 `urlPermissionFilter` |
 | `redirection` | `RedirectionFilter` | 按 `ez-security.redirections` 处理重定向 |
 
 ## 认证客户端 (AuthClient) 详解
@@ -183,11 +189,16 @@ Starter 按 `getOrder()` 的返回值从小到大排序，`ClientHolder` 为每�
 - **正则匹配 (`~` 区分大小写，`~*` 忽略大小写)**
 - **普通前缀匹配**
 
-Starter 会把 `urlPermissionFilter` 附加到没有 `anon` 的已配置过滤器链。过滤器链为空时，会为 `/**` 添加该过滤器。
-可用 `url-permission-filter-exclude-paths` 跳过 URL 权限校验，链中的其他过滤器仍会执行。
+Starter 会把 `urlPermissionFilter` 附加到没有 `anon` 且未标记 `noUrlp` 的已配置过滤器链。过滤器链为空时，会为 `/**` 添加该过滤器。
+在 `filter-chain-definitions` 中追加 `noUrlp` 指令即可在构建过滤链阶段直接排除 `urlPermissionFilter`（推荐用于控制面路径，可彻底避免与认证服务之间的启动循环依赖），也可用 `url-permission-filter-exclude-paths` 在过滤器内部按 Nginx 规则排除。
+`UrlPermissionFilter` 匹配前会自动剥离 `contextPath` 与 `;` 路径参数并规范化路径，对包含 `..`、`%2f`、`%5c`、`\` 等非法或穿越序列的请求直接拒绝。
 
 ```yaml
 ez-security:
+  filter-chain-definitions:
+    "[/actuator/health]": cors,noUrlp
+    "[/internal/**]": authc,roles["service"],noUrlp
+    "[/**]": authc
   url-permission-filter-enabled: true
   url-permission-filter-exclude-paths:
     - "= /health"

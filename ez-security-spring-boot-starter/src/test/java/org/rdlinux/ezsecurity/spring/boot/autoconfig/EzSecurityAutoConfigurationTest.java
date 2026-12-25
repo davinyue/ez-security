@@ -2,6 +2,10 @@ package org.rdlinux.ezsecurity.spring.boot.autoconfig;
 
 import org.apache.shiro.mgt.SecurityManager;
 import org.apache.shiro.subject.Subject;
+import org.apache.shiro.web.filter.authc.AnonymousFilter;
+import org.apache.shiro.web.filter.mgt.DefaultFilterChainManager;
+import org.apache.shiro.web.filter.mgt.NamedFilterList;
+import org.apache.shiro.web.filter.mgt.PathMatchingFilterChainResolver;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.rdlinux.ezsecurity.constant.AuthConstant;
@@ -9,15 +13,26 @@ import org.rdlinux.ezsecurity.oauth2.service.impl.DefaultOauth2Service;
 import org.rdlinux.ezsecurity.shiro.security.client.AuthClient;
 import org.rdlinux.ezsecurity.shiro.security.client.impl.oauth2.Oauth2Client;
 import org.rdlinux.ezsecurity.shiro.security.client.impl.oauth2.state.RedisOauth2StateStore;
+import org.rdlinux.ezsecurity.shiro.security.filter.CorsFilter;
+import org.rdlinux.ezsecurity.shiro.security.filter.CunstomRolesAuthorizationFilter;
+import org.rdlinux.ezsecurity.shiro.security.filter.CustomFormAuthenticationFilter;
+import org.rdlinux.ezsecurity.shiro.security.filter.urlp.PathPermissionInfo;
+import org.rdlinux.ezsecurity.shiro.security.filter.urlp.PathPermissionProvider;
+import org.rdlinux.ezsecurity.shiro.security.filter.urlp.UrlPermissionFilter;
 import org.rdlinux.ezsecurity.shiro.security.profile.SubjectProfile;
+import org.rdlinux.ezsecurity.shiro.security.rootfilter.ShiroRootFilter;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.data.redis.core.RedisTemplate;
 
+import javax.servlet.Filter;
 import javax.servlet.ServletRequest;
 import java.io.Serializable;
 import java.lang.reflect.Field;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * EzSecurity自动配置测试
@@ -88,16 +103,116 @@ public class EzSecurityAutoConfigurationTest {
     }
 
     /**
+     * 开启 URL 权限过滤器时，带 noUrlp 指令的路径应跳过挂载 urlPermissionFilter 且保留原有过滤器
+     */
+    @Test
+    public void shouldSkipUrlPermissionFilterWhenNoUrlpDirectiveConfigured() {
+        EzSecurityProperties properties = new EzSecurityProperties();
+        properties.setUrlPermissionFilterEnabled(true);
+        Map<String, String> definitions = new LinkedHashMap<>();
+        definitions.put("/actuator/health", "cors,noUrlp");
+        definitions.put("/eureka/**", "authc,roles[\"spring:application\",\"extra\"],noUrlp");
+        definitions.put("/only-no-urlp", "noUrlp");
+        definitions.put("/login", "anon");
+        definitions.put("/explicit", "authc,urlPermissionFilter");
+        definitions.put("/admin/**", "authc");
+        properties.setFilterChainDefinitions(definitions);
+
+        DefaultFilterChainManager chainManager = EzSecurityAutoConfigurationTest.buildChainManager(properties,
+                () -> new PathPermissionInfo().setVersion("v1").setDefs(Collections.emptyList()));
+
+        NamedFilterList healthChain = chainManager.getChain("/actuator/health");
+        Assertions.assertEquals(1, healthChain.size());
+        Assertions.assertTrue(healthChain.get(0) instanceof CorsFilter);
+
+        NamedFilterList eurekaChain = chainManager.getChain("/eureka/**");
+        Assertions.assertEquals(2, eurekaChain.size());
+        Assertions.assertTrue(eurekaChain.get(0) instanceof CustomFormAuthenticationFilter);
+        Assertions.assertTrue(eurekaChain.get(1) instanceof CunstomRolesAuthorizationFilter);
+
+        NamedFilterList onlyNoUrlpChain = chainManager.getChain("/only-no-urlp");
+        Assertions.assertEquals(1, onlyNoUrlpChain.size());
+        Assertions.assertTrue(onlyNoUrlpChain.get(0) instanceof AnonymousFilter);
+
+        NamedFilterList loginChain = chainManager.getChain("/login");
+        Assertions.assertEquals(1, loginChain.size());
+        Assertions.assertTrue(loginChain.get(0) instanceof AnonymousFilter);
+
+        NamedFilterList explicitChain = chainManager.getChain("/explicit");
+        Assertions.assertEquals(2, explicitChain.size());
+        Assertions.assertTrue(explicitChain.get(0) instanceof CustomFormAuthenticationFilter);
+        Assertions.assertTrue(explicitChain.get(1) instanceof UrlPermissionFilter);
+
+        NamedFilterList adminChain = chainManager.getChain("/admin/**");
+        Assertions.assertEquals(2, adminChain.size());
+        Assertions.assertTrue(adminChain.get(0) instanceof CustomFormAuthenticationFilter);
+        Assertions.assertTrue(adminChain.get(1) instanceof UrlPermissionFilter);
+
+        Assertions.assertEquals("cors,noUrlp", properties.getFilterChainDefinitions().get("/actuator/health"));
+        Assertions.assertEquals("authc", properties.getFilterChainDefinitions().get("/admin/**"));
+    }
+
+    /**
+     * 关闭 URL 权限过滤器时，仍应剥离 noUrlp 指令避免 Shiro 启动报未知过滤器异常
+     */
+    @Test
+    public void shouldStripNoUrlpDirectiveWhenUrlPermissionFilterDisabled() {
+        EzSecurityProperties properties = new EzSecurityProperties();
+        properties.setUrlPermissionFilterEnabled(false);
+        Map<String, String> definitions = new LinkedHashMap<>();
+        definitions.put("/eureka/**", "authc,roles[\"spring:application\"],noUrlp");
+        definitions.put("/only-no-urlp", "noUrlp");
+        properties.setFilterChainDefinitions(definitions);
+
+        DefaultFilterChainManager chainManager = EzSecurityAutoConfigurationTest.buildChainManager(properties, null);
+
+        NamedFilterList eurekaChain = chainManager.getChain("/eureka/**");
+        Assertions.assertEquals(2, eurekaChain.size());
+        Assertions.assertTrue(eurekaChain.get(0) instanceof CustomFormAuthenticationFilter);
+        Assertions.assertTrue(eurekaChain.get(1) instanceof CunstomRolesAuthorizationFilter);
+
+        NamedFilterList onlyNoUrlpChain = chainManager.getChain("/only-no-urlp");
+        Assertions.assertEquals(1, onlyNoUrlpChain.size());
+        Assertions.assertTrue(onlyNoUrlpChain.get(0) instanceof AnonymousFilter);
+    }
+
+    /**
+     * 构建 Shiro FilterChainManager 供单元测试校验过滤链展开结果
+     *
+     * @param properties             ez-security 配置
+     * @param pathPermissionProvider 可选的路径权限提供者
+     * @return 构建完成的 Shiro 过滤链管理器
+     */
+    @SuppressWarnings("rawtypes")
+    private static DefaultFilterChainManager buildChainManager(EzSecurityProperties properties,
+                                                               PathPermissionProvider pathPermissionProvider) {
+        EzSecurityAutoConfiguration autoConfiguration = new EzSecurityAutoConfiguration(properties);
+        DefaultListableBeanFactory beanFactory = new DefaultListableBeanFactory();
+        beanFactory.registerSingleton("ezSecurityConfigurationAdvice",
+                new TestEzSecurityConfigurationAdvice(null, pathPermissionProvider));
+        autoConfiguration.setBeanFactory(beanFactory);
+        autoConfiguration.init();
+        SecurityManager securityManager = autoConfiguration.shiroSecurityManager(autoConfiguration.securityRealm());
+        FilterRegistrationBean registrationBean = autoConfiguration.delegatingFilterProxy(securityManager);
+        Filter filter = registrationBean.getFilter();
+        Assertions.assertTrue(filter instanceof ShiroRootFilter);
+        ShiroRootFilter rootFilter = (ShiroRootFilter) filter;
+        PathMatchingFilterChainResolver resolver = (PathMatchingFilterChainResolver) rootFilter.getFilterChainResolver();
+        return (DefaultFilterChainManager) resolver.getFilterChainManager();
+    }
+
+    /**
      * 测试用配置建议
      */
     private static class TestEzSecurityConfigurationAdvice implements EzSecurityConfigurationAdvice {
         private final List<AuthClient> customClients;
+        private final PathPermissionProvider pathPermissionProvider;
 
         /**
          * 构造函数
          */
         public TestEzSecurityConfigurationAdvice() {
-            this(null);
+            this(null, null);
         }
 
         /**
@@ -106,7 +221,29 @@ public class EzSecurityAutoConfigurationTest {
          * @param customClients 自定义客户端
          */
         public TestEzSecurityConfigurationAdvice(List<AuthClient> customClients) {
+            this(customClients, null);
+        }
+
+        /**
+         * 构造函数
+         *
+         * @param customClients          自定义客户端
+         * @param pathPermissionProvider 路径权限提供者
+         */
+        public TestEzSecurityConfigurationAdvice(List<AuthClient> customClients,
+                                                 PathPermissionProvider pathPermissionProvider) {
             this.customClients = customClients;
+            this.pathPermissionProvider = pathPermissionProvider;
+        }
+
+        /**
+         * 获取路径权限提供者
+         *
+         * @return 路径权限提供者
+         */
+        @Override
+        public PathPermissionProvider getPathPermissionProvider() {
+            return this.pathPermissionProvider;
         }
 
         /**

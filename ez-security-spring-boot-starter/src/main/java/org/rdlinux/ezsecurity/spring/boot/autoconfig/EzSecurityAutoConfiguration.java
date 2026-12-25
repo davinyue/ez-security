@@ -56,6 +56,10 @@ import java.util.stream.Collectors;
 @ConditionalOnClass({EzSecurityProperties.class})
 @EnableConfigurationProperties(EzSecurityProperties.class)
 public class EzSecurityAutoConfiguration implements BeanFactoryAware {
+    /**
+     * 匿名放行过滤器名称
+     */
+    private static final String ANON_FILTER_NAME = "anon";
     private final EzSecurityProperties ezSecurityProperties;
     private BeanFactory beanFactory;
     private List<AuthClient> clients;
@@ -368,27 +372,135 @@ public class EzSecurityAutoConfiguration implements BeanFactoryAware {
     }
 
     /**
-     * 初始化拦截器链定义
+     * 初始化拦截器链定义，统一处理 {@code noUrlp} 排除指令与 {@code urlPermissionFilter} 自动追加
+     *
+     * @param filterChainDefinitions 原始过滤器链定义
+     * @return 处理后的过滤器链定义
      */
     private Map<String, String> initFilterChainDefinitions(Map<String, String> filterChainDefinitions) {
-        if (!this.ezSecurityProperties.isUrlPermissionFilterEnabled()) {
-            return filterChainDefinitions;
+        boolean urlPermissionEnabled = this.ezSecurityProperties.isUrlPermissionFilterEnabled();
+        if (filterChainDefinitions == null || filterChainDefinitions.isEmpty()) {
+            Map<String, String> result = new LinkedHashMap<>();
+            if (urlPermissionEnabled) {
+                result.put("/**", UrlPermissionFilter.NAME);
+            }
+            return result;
         }
-        if (filterChainDefinitions == null) {
-            filterChainDefinitions = new HashMap<>();
+        Map<String, String> result = new LinkedHashMap<>(filterChainDefinitions.size());
+        for (Map.Entry<String, String> entry : filterChainDefinitions.entrySet()) {
+            result.put(entry.getKey(), this.resolveFilterChainDefinition(entry.getValue(), urlPermissionEnabled));
         }
+        return result;
+    }
 
-        if (filterChainDefinitions.isEmpty()) {
-            filterChainDefinitions.put("/**", UrlPermissionFilter.NAME);
-        } else {
-            filterChainDefinitions.replaceAll((path, filterValue) -> {
-                if (filterValue.contains("anon")) {
-                    return filterValue;
-                }
-                return filterValue + "," + UrlPermissionFilter.NAME;
-            });
+    /**
+     * 解析单条路径的过滤器链定义，剥离 {@code noUrlp} 指令并按需追加 {@code urlPermissionFilter}
+     *
+     * @param filterValue          原始过滤器链表达式
+     * @param urlPermissionEnabled 是否启用 URL 权限过滤器
+     * @return 规范化后的过滤器链表达式
+     */
+    private String resolveFilterChainDefinition(String filterValue, boolean urlPermissionEnabled) {
+        List<String> tokens = this.splitFilterTokens(filterValue);
+        List<String> keptTokens = new ArrayList<>(tokens.size() + 1);
+        boolean excludeUrlPermission = false;
+        boolean hasAnon = false;
+        boolean hasUrlPermissionFilter = false;
+        for (String token : tokens) {
+            String filterName = this.extractFilterName(token);
+            if (UrlPermissionFilter.EXCLUDE_DIRECTIVE.equals(filterName)) {
+                excludeUrlPermission = true;
+                continue;
+            }
+            if (ANON_FILTER_NAME.equals(filterName)) {
+                hasAnon = true;
+            } else if (UrlPermissionFilter.NAME.equals(filterName)) {
+                hasUrlPermissionFilter = true;
+            }
+            keptTokens.add(token);
         }
-        return filterChainDefinitions;
+        if (urlPermissionEnabled && !excludeUrlPermission && !hasAnon && !hasUrlPermissionFilter) {
+            keptTokens.add(UrlPermissionFilter.NAME);
+        }
+        if (keptTokens.isEmpty()) {
+            return ANON_FILTER_NAME;
+        }
+        return String.join(",", keptTokens);
+    }
+
+    /**
+     * 按顶层逗号拆分过滤器链表达式，忽略中括号及引号内部逗号
+     *
+     * @param filterValue 过滤器链表达式
+     * @return 拆分并去除首尾空白后的过滤器项列表
+     */
+    private List<String> splitFilterTokens(String filterValue) {
+        List<String> tokens = new ArrayList<>();
+        if (filterValue == null || filterValue.trim().isEmpty()) {
+            return tokens;
+        }
+        StringBuilder current = new StringBuilder();
+        int bracketDepth = 0;
+        boolean inSingleQuote = false;
+        boolean inDoubleQuote = false;
+        boolean escaped = false;
+        for (int i = 0; i < filterValue.length(); i++) {
+            char ch = filterValue.charAt(i);
+            if (escaped) {
+                current.append(ch);
+                escaped = false;
+                continue;
+            }
+            if (ch == '\\' && (inSingleQuote || inDoubleQuote)) {
+                current.append(ch);
+                escaped = true;
+                continue;
+            }
+            if (ch == '\'' && !inDoubleQuote) {
+                inSingleQuote = !inSingleQuote;
+                current.append(ch);
+                continue;
+            }
+            if (ch == '"' && !inSingleQuote) {
+                inDoubleQuote = !inDoubleQuote;
+                current.append(ch);
+                continue;
+            }
+            if (!inSingleQuote && !inDoubleQuote) {
+                if (ch == '[') {
+                    bracketDepth++;
+                } else if (ch == ']' && bracketDepth > 0) {
+                    bracketDepth--;
+                } else if (ch == ',' && bracketDepth == 0) {
+                    String token = current.toString().trim();
+                    if (!token.isEmpty()) {
+                        tokens.add(token);
+                    }
+                    current.setLength(0);
+                    continue;
+                }
+            }
+            current.append(ch);
+        }
+        String lastToken = current.toString().trim();
+        if (!lastToken.isEmpty()) {
+            tokens.add(lastToken);
+        }
+        return tokens;
+    }
+
+    /**
+     * 提取单个过滤器项的名称（去除可选的 {@code [...]} 配置参数）
+     *
+     * @param token 单个过滤器项
+     * @return 过滤器名称
+     */
+    private String extractFilterName(String token) {
+        int bracketIndex = token.indexOf('[');
+        if (bracketIndex >= 0) {
+            return token.substring(0, bracketIndex).trim();
+        }
+        return token.trim();
     }
 
 }

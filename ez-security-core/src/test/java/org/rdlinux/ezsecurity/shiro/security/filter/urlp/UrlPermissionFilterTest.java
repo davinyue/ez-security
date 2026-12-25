@@ -1,8 +1,12 @@
 package org.rdlinux.ezsecurity.shiro.security.filter.urlp;
 
 import com.github.benmanes.caffeine.cache.Cache;
+import org.apache.shiro.subject.Subject;
+import org.apache.shiro.util.ThreadContext;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.rdlinux.ErrorCodeException;
+import org.rdlinux.ezsecurity.shiro.content.EzSecurityContent;
 
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
@@ -63,6 +67,134 @@ public class UrlPermissionFilterTest {
     }
 
     /**
+     * 含 .. 路径段（含编码与 matrix 参数变形）的请求应直接拒绝，不得绕过排除路径或进入后续匹配
+     */
+    @Test
+    public void shouldRejectPathTraversalEvenWithExcludePrefix() {
+        TestUrlPermissionFilter filter = new TestUrlPermissionFilter(() -> {
+            throw new IllegalStateException("load failed");
+        });
+        filter.setExcludePaths(Collections.singletonList("^~ /eureka/"));
+
+        String[] bypassUris = new String[]{
+                "/eureka/../admin/application/getPageInfo",
+                "/eureka/%2e%2e/admin/application/getPageInfo",
+                "/eureka/..;a=1/admin/application/getPageInfo",
+                "/eureka/..",
+                "/../admin/save"
+        };
+        for (String bypassUri : bypassUris) {
+            ErrorCodeException exception = Assertions.assertThrows(ErrorCodeException.class,
+                    () -> filter.preHandle(UrlPermissionFilterTest.request(bypassUri),
+                            UrlPermissionFilterTest.response()),
+                    "URI should be rejected directly: " + bypassUri);
+            Assertions.assertEquals(EzSecurityContent.getErrorConstantHolder().getUnAuthorized(),
+                    exception.getErrorCode());
+        }
+    }
+
+    /**
+     * 包含路径参数、重复斜杠、单点目录及上下文路径的请求应规范化后再匹配动态路由权限规则
+     */
+    @Test
+    public void shouldNormalizePathBeforeMatchingDynamicRules() {
+        PathPermissionDef protectedDef = new PathPermissionDef()
+                .setPath("= /admin/application/save")
+                .setNeedLogin(true)
+                .setPermissions(Collections.singleton("app:save"));
+        TestUrlPermissionFilter filter = new TestUrlPermissionFilter(() -> new PathPermissionInfo()
+                .setVersion("v1")
+                .setDefs(Collections.singletonList(protectedDef)));
+        filter.init();
+
+        ThreadContext.bind(UrlPermissionFilterTest.unauthenticatedSubject());
+        try {
+            ServletRequest[] requests = new ServletRequest[]{
+                    UrlPermissionFilterTest.request("/admin;a=1/application/save;jsessionid=123"),
+                    UrlPermissionFilterTest.request("/admin//application///save"),
+                    UrlPermissionFilterTest.request("/admin/./application/save"),
+                    UrlPermissionFilterTest.request("/ctx/admin/application/save", "/ctx"),
+                    UrlPermissionFilterTest.request("/ctx/admin;x=1//./application/save;v=1", "/ctx")
+            };
+            for (ServletRequest req : requests) {
+                ErrorCodeException exception = Assertions.assertThrows(ErrorCodeException.class,
+                        () -> filter.preHandle(req, UrlPermissionFilterTest.response()));
+                Assertions.assertEquals(EzSecurityContent.getErrorConstantHolder().getUnAuthenticated(),
+                        exception.getErrorCode());
+            }
+        } finally {
+            ThreadContext.unbindSubject();
+        }
+    }
+
+    /**
+     * 配置上下文路径时应剥离上下文路径后再命中本地排除规则
+     */
+    @Test
+    public void shouldStripContextPathBeforeExcludeCheck() {
+        TestUrlPermissionFilter filter = new TestUrlPermissionFilter(() -> {
+            throw new IllegalStateException("load failed");
+        });
+        filter.setExcludePaths(Collections.singletonList("^~ /api/public/"));
+
+        Assertions.assertTrue(filter.preHandle(
+                UrlPermissionFilterTest.request("/app/api/public/ping", "/app"),
+                UrlPermissionFilterTest.response()));
+    }
+
+    /**
+     * 含编码分隔符、反斜杠、非法百分号编码或越过根路径/上下文路径的请求应直接拒绝
+     */
+    @Test
+    public void shouldRejectIllegalOrEscapingPaths() {
+        TestUrlPermissionFilter filter = new TestUrlPermissionFilter(() -> {
+            throw new IllegalStateException("load failed");
+        });
+        filter.setExcludePaths(Collections.singletonList("^~ /eureka/"));
+
+        ServletRequest[] illegalRequests = new ServletRequest[]{
+                UrlPermissionFilterTest.request("/eureka/%2f../admin/save"),
+                UrlPermissionFilterTest.request("/eureka/%5c../admin/save"),
+                UrlPermissionFilterTest.request("/eureka/\\../admin/save"),
+                UrlPermissionFilterTest.request("/../admin/save"),
+                UrlPermissionFilterTest.request("/api/%ZZ"),
+                UrlPermissionFilterTest.request("/app/../other", "/app")
+        };
+        for (ServletRequest req : illegalRequests) {
+            ErrorCodeException exception = Assertions.assertThrows(ErrorCodeException.class,
+                    () -> filter.preHandle(req, UrlPermissionFilterTest.response()));
+            Assertions.assertEquals(EzSecurityContent.getErrorConstantHolder().getUnAuthorized(),
+                    exception.getErrorCode());
+        }
+    }
+
+    /**
+     * 百分比解码路径段时应保留加号字面量并正确解码 UTF-8 字符
+     */
+    @Test
+    public void shouldPreservePlusAndDecodeUtf8InPathSegment() {
+        PathPermissionDef utf8Def = new PathPermissionDef()
+                .setPath("= /api/a+b/中文")
+                .setNeedLogin(true)
+                .setPermissions(Collections.singleton("perm:read"));
+        TestUrlPermissionFilter filter = new TestUrlPermissionFilter(() -> new PathPermissionInfo()
+                .setVersion("v1")
+                .setDefs(Collections.singletonList(utf8Def)));
+        filter.init();
+
+        ThreadContext.bind(UrlPermissionFilterTest.unauthenticatedSubject());
+        try {
+            ErrorCodeException exception = Assertions.assertThrows(ErrorCodeException.class,
+                    () -> filter.preHandle(UrlPermissionFilterTest.request("/api/a+b/%E4%B8%AD%E6%96%87"),
+                            UrlPermissionFilterTest.response()));
+            Assertions.assertEquals(EzSecurityContent.getErrorConstantHolder().getUnAuthenticated(),
+                    exception.getErrorCode());
+        } finally {
+            ThreadContext.unbindSubject();
+        }
+    }
+
+    /**
      * 销毁过滤器时应与初始化使用同一把锁保护刷新任务
      *
      * @throws NoSuchMethodException 方法不存在
@@ -94,10 +226,24 @@ public class UrlPermissionFilterTest {
      * @return 请求对象
      */
     private static ServletRequest request(String requestUri) {
+        return UrlPermissionFilterTest.request(requestUri, "");
+    }
+
+    /**
+     * 创建带上下文路径的请求对象
+     *
+     * @param requestUri  请求URI
+     * @param contextPath 上下文路径
+     * @return 请求对象
+     */
+    private static ServletRequest request(String requestUri, String contextPath) {
         return (ServletRequest) Proxy.newProxyInstance(UrlPermissionFilterTest.class.getClassLoader(),
                 new Class[]{HttpServletRequest.class}, (proxy, method, args) -> {
                     if ("getRequestURI".equals(method.getName())) {
                         return requestUri;
+                    }
+                    if ("getContextPath".equals(method.getName())) {
+                        return contextPath;
                     }
                     if (method.getReturnType().equals(Boolean.TYPE)) {
                         return false;
@@ -107,6 +253,21 @@ public class UrlPermissionFilterTest {
                     }
                     if ("toString".equals(method.getName())) {
                         return requestUri;
+                    }
+                    return null;
+                });
+    }
+
+    /**
+     * 创建未认证主体代理对象
+     *
+     * @return 未认证的 Shiro Subject
+     */
+    private static Subject unauthenticatedSubject() {
+        return (Subject) Proxy.newProxyInstance(UrlPermissionFilterTest.class.getClassLoader(),
+                new Class[]{Subject.class}, (proxy, method, args) -> {
+                    if (method.getReturnType().equals(Boolean.TYPE)) {
+                        return false;
                     }
                     return null;
                 });
